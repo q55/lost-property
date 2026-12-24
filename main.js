@@ -1,7 +1,7 @@
 // Lost Property: rules, monsters, online play, sound and screens.
 // One player (the host) runs the monsters and the loot. Everyone else sends where they are and what they press.
 // Playing alone is the same code with nobody else connected.
-import * as A3 from './art.js';
+import * as A3 from './art.js?v=cadd3505';
 const { THREE, $, clamp, seeded, scene, cam, torch, near, bounce, pool, fireLight, ITEMS, makeItem, N, S, CR, mid, cellOf, edge, DX, DY, open, build, film, vol, gfx, COLORS } = A3;
 let HZ = 60; { const g = []; let p = 0; const f = t => { if (p) g.push(t - p); p = t; if (g.length < 90 && !window.lostProperty) requestAnimationFrame(f); else { g.sort((a, b) => a - b); if (g.length > 20) HZ = clamp(1000 / g[g.length * .3 | 0], 50, 300) } }; requestAnimationFrame(f) }
 $('load').textContent = 'Loading'; await A3.load((a, b) => { if ($('bar').parentElement.hidden || window.LPfail) return; $('play').textContent = a < b ? `Loading ${Math.round(a / b * 100)}%` : 'Almost ready'; $('load').textContent = 'The first time takes a minute or two.'; $('bar').style.width = a / b * 100 + '%' }); A3.icons(); $('bar').parentElement.hidden = true;
@@ -126,7 +126,7 @@ function act(id, type, a = [], b, c) {
   if (type === 'df' && G.phase === 'gather' && id === myId) { G.df = (DF().i + 1) % 3; store.set('df', G.df); return note(`${DF().n}. ${DF().t}`) }
   if (type === 'buy' && G.phase === 'gather') { const i = SHOP.findIndex(s => s.id === a), s = SHOP[i]; if (s && !has(a) && G.bank >= s.cost) { G.bank -= s.cost; G.up |= 1 << i; note(`${p.name} bought: ${s.name}`) } return }
   if (!live() || p.down || G.rt > 0 && type !== 'throw' && type !== 'take') return;
-  if (type === 'leave' && G.phase === 'gather' && near2(p, LX, LZ, 3)) { const out = [...pl.values()].filter(q => !inLift(q)); if (out.length) return note(`Waiting for ${out.map(q => q.name).join(' and ')} to get in`); G.rd = 1; G.rt = .01; return }
+  if (type === 'leave' && G.phase === 'gather' && near2(p, LX, LZ, 3)) { const out = [...pl.values()].filter(q => !inLift(q)); if (out.length && !(id === myId && G.go > Date.now())) { if (id === myId) G.go = Date.now() + 6000; return note(`Waiting for ${out.map(q => q.name).join(' and ')} to get in.${id === myId ? ' Press E again to go now and bring them along.' : ''}`, 6) } G.rd = 1; G.rt = .01; return }
   if (type === 'take') { const it = G.items[a]; if (!it || it.s !== 0 || !near2(p, it.x, it.z, 3) || bagOf(id).length >= (has('bag') ? 4 : 3)) return; it.s = 1; it.own = id; if (it.last) { note(`"${ITEMS[it.k].say}"`, 7); if (G.mon.st === ROAM) hunt(80) } else if (it.cur) { p.san = Math.max(0, p.san - .08); note(`"${ITEMS[it.k].say}"`, 6); if (G.mon.st === ROAM) G.mon.next = Math.min(G.mon.next, 45) } }
   if (type === 'throw') { const bg = bagOf(id), it = bg[Math.round(num(c, 0, 3, bg.length - 1))] || bg[bg.length - 1]; if (!it) return; const y = num(a, -99, 99), t = num(b, -1.5, 1.5), v = 7.5; Object.assign(it, { s: 3, x: p.x, z: p.z, y: 1.4, vx: -Math.sin(y) * Math.cos(t) * v, vy: Math.sin(t) * v + 2, vz: -Math.cos(y) * Math.cos(t) * v }); flying.push(it) }
   if (type === 'door') { const d = W().doors[a]; if (d && near2(p, d.x, d.z, 3)) { setDoor(a, !d.open); noise(d.x, d.z, 5) } }
@@ -275,7 +275,7 @@ function findTarget() {
   for (const [id, p] of pl) if (p !== me && p.down) test(p.x, .4, p.z, 2, { t: 'help', id, s: `Hold to help ${p.name} up` });
   const f_ = W().furn, bag = bagOf(myId); test(f_.x + Math.sin(f_.yaw) * .5, .95, f_.z + Math.cos(f_.yaw) * .5, 2.1, { t: 'burn', s: bag.length ? `Burn the ${ITEMS[(bag.find(i => i.cur) || bag[me.sel || 0] || bag[0]).k].name.toLowerCase()}` : 'Bring her things here to burn them', no: !bag.length });
   const ph = W().phone, fu = W().fuse; test(ph.x, 1.4, ph.z, 2.2, { t: 'phone', s: G.ph ? 'Answer the phone' : 'The line is dead', no: !G.ph }); if (!G.pw) test(fu.x, 1.5, fu.z, 2.2, { t: 'fuse', s: 'Hold to put the power back on' });
-  if (G.phase === 'gather') { const out = [...pl.values()].filter(p => !inLift(p)), k = W().desk; test(.2, 1.3, LZ, 2.2, { t: 'lever', s: out.length ? `Waiting for ${out.map(p => p.name).join(' and ')}` : 'Close the doors and go down', no: !!out.length }); if (Math.hypot(14.87 - me.x, 17.2 - me.z) < 2.4) test(14.8, 1.7, 17.2, 2.4, { t: 'df', s: isHost() ? `Difficulty: ${DF().n}. Change it` : `Difficulty: ${DF().n}. The host can change it`, no: !isHost() }); if (k && Math.hypot(k.x - me.x, k.z + .4 - me.z) < 2.6) test(clamp(me.x, k.x - 2.2, k.x + 2.2), 1.15, k.z, 2.4, { t: 'desk', s: `Buy equipment, you have $${G.bank}` }); return best }
+  if (G.phase === 'gather') { const out = [...pl.values()].filter(p => !inLift(p)), k = W().desk; test(.2, 1.3, LZ, 2.2, { t: 'lever', s: out.length ? `Waiting for ${out.map(p => p.name).join(' and ')}` : 'Close the doors and go down', no: !!out.length && !isHost() }); if (Math.hypot(14.87 - me.x, 17.2 - me.z) < 2.4) test(14.8, 1.7, 17.2, 2.4, { t: 'df', s: isHost() ? `Difficulty: ${DF().n}. Change it` : `Difficulty: ${DF().n}. The host can change it`, no: !isHost() }); if (k && Math.hypot(k.x - me.x, k.z + .4 - me.z) < 2.6) test(clamp(me.x, k.x - 2.2, k.x + 2.2), 1.15, k.z, 2.4, { t: 'desk', s: `Buy equipment, you have $${G.bank}` }); return best }
   { const q = W().letter; if (q && W().letterN >= -1) test(q.x, .1, q.z, 2.1, { t: 'letter', s: 'Read the letter' }) }
   if (G.job > 1 && G.burned < G.need) G.tasks.forEach((t, n) => { if (t.s !== 2) test(t.x, G.job === 4 ? .75 : 1.5, t.z, 2.3, { t: 'task', id: n, s: G.job === 4 ? 'Hold to light the lamp' : G.job === 3 ? 'Hold to switch on the breaker' : t.s ? `Lever ${A3.LOCKS[n >> 1][0]} is down. Now the other one!` : `Pull lever ${A3.LOCKS[n >> 1][0]}`, no: t.s === 1 }) });
   test(.2, 1.3, LZ, 2.2, { t: 'lever', s: !G.pw ? 'The lift has no power. Find the fuse box' : G.burned >= G.need ? 'Leave' : `Something holds the lift. ${JOBS[G.job].left(G.need - G.burned)}`, no: G.burned < G.need || !G.pw }); return best;
@@ -361,13 +361,13 @@ function glowPick() { const n = Math.round(num(+store.get('glow', 0), 0, 3)), ok
 /* ---------- online ---------- */
 let roomApi; const roomReady = (async () => { try { return roomApi = await window.claude?.use?.('room') ?? null } catch { return null } })();
 const ABC = 'abcdefghjkmnpqrstuvwxyz', makeCode = () => Array.from({ length: 4 }, () => ABC[ri(0, ABC.length - 1)]).join('');
-const FREE = !window.claude, link = () => location.origin + location.pathname + '#' + net.code; // outside Claude friends connect straight to each other, with a link and voices
+const VER = 3, FREE = !window.claude, link = () => location.origin + location.pathname + '#' + net.code; // outside Claude friends connect straight to each other, with a link and voices
 async function connect(host, code) {
   tab('friends'); $('nets').textContent = host ? 'Opening your game' : 'Connecting to your friend'; $('host').disabled = $('join').disabled = true;
   try {
     const api = await Promise.race([roomReady, new Promise(r => setTimeout(r, 15000, null))]); let room, mine; if (!api && !FREE) throw 0;
     if (api) { room = await api.join('lp-' + code); for (let i = 0; i < 60 && !(mine = room.peers().find(p => p.sameTab)); i++) await new Promise(r => setTimeout(r, 100)); if (!mine) throw 0 }
-    else { const N_ = await import('./net.js'); for (let i = 0; !room; i++) try { room = await N_.join(code, host) } catch (e) { if (e.message !== 'taken' || i > 4) throw e; code = makeCode() } mine = { peer: room.me } }
+    else { const N_ = await import('./net.js?v=cadd3505'); for (let i = 0; !room; i++) try { room = await N_.join(code, host) } catch (e) { if (e.message === 'taken' && i < 5) { code = makeCode(); continue } if (['path', 'server'].includes(e.message) && i < 1) { $('nets').textContent = 'That took too long. Trying once more'; continue } throw e } mine = { peer: room.me } }
     myId = mine.peer; net = { room, host, code, q: [], seq: 0, done: new Map, hostId: host ? myId : null, wait: 0, since: Date.now(), last: 0 }; pl.clear(); G = null; me = newMe(); pl.set(myId, me); store.set('name', me.name);
     if (room.link) { room.onvoice = hearFriend; if (mic) room.voice(mic) } $('inv').hidden = !room.link;
     for (const l of friendsLights) scene.add(l); mode = 'lobby'; show('lobby'); $('code').textContent = code.toUpperCase(); $('nets').textContent = ''; lobby(); if (host) gather(); send(true);
@@ -391,7 +391,7 @@ function pack() {
 }
 function send(force) {
   const now = performance.now(); if (!net || (!force && now - net.last < 66)) return; net.last = now;
-  const m = { nm: me.name, p: [r2(me.x), r2(me.z), r2(me.yaw), r2(me.pitch), +me.light + 2 * +!!me.focus + 4 * +!!me.br + 8 * +!!me.radio + 16 * +!!me.kn, +me.crouch, me.hide, me.mv, me.lc || 0], e: me.emote || 0 }; if (net.host) m.g = pack(); else m.q = net.q; net.room.presence(m).catch(() => {});
+  const m = { nm: me.name, p: [r2(me.x), r2(me.z), r2(me.yaw), r2(me.pitch), +me.light + 2 * +!!me.focus + 4 * +!!me.br + 8 * +!!me.radio + 16 * +!!me.kn, +me.crouch, me.hide, me.mv, me.lc || 0], e: me.emote || 0 }; if (net.host) { m.g = pack(); m.v = VER } else m.q = net.q; net.room.presence(m).catch(() => {});
 }
 function readPlayer(p, q) { const a = Array.isArray(q.p) ? q.p : []; p.tx = num(a[0], 0, N * S, p.tx ?? LX); p.tz = num(a[1], 0, N * S, p.tz ?? LZ); p.tyaw = num(a[2], -1e4, 1e4); p.pitch = num(a[3], -1.5, 1.5); p.light = !!(a[4] & 1); p.focus = !!(a[4] & 2); p.br = !!(a[4] & 4); p.radio = !!(a[4] & 8); p.kn = !!(a[4] & 16); p.lc = Math.round(num(a[8], 0, 3)); p.crouch = !!a[5]; p.hide = Math.round(num(a[6], -1, (W()?.lockers.length || 1) - 1, -1)); p.mv = Math.round(num(a[7], 0, 3)); if (typeof q.nm === 'string') p.name = q.nm.slice(0, 14) || 'Player'; if (Array.isArray(q.e)) p.emote = [num(q.e[0], 0, 5), num(q.e[1], 0, 1e9)]; if (p.x === undefined || Math.hypot(p.tx - p.x, p.tz - p.z) > 4) { p.x = p.tx; p.z = p.tz; p.yaw = p.tyaw } }
 const blank = () => ({ san: 1, down: 0, see: 0, rs: 0, c: 0, name: 'Player', hide: -1, yaw: 0, mv: 0 });
@@ -406,7 +406,7 @@ let pl0 = 1; function poll(dt) {
   } else {
     const h = peers.find(q => net.hostId ? q.peer === net.hostId : q.presence.g && !q.sameTab);
     if (!h?.presence.g) { net.wait += dt; if (net.wait > (net.hostId ? 5 : 10)) leaveNet(net.hostId ? 'The host left the game.' : 'No game found with that code.'); return }
-    net.wait = 0; net.hostId = h.peer; const g = h.presence.g; if (g === net.g) return void others(peers); net.g = g; apply(g); others(peers);
+    if ((h.presence.v || 0) !== VER) return leaveNet((h.presence.v || 0) > VER ? 'Your friend has a newer version of the game. Reload this page, then join again.' : 'Your friend has an older version of the game. Ask him to reload his page and host again.'); net.wait = 0; net.hostId = h.peer; const g = h.presence.g; if (g === net.g) return void others(peers); net.g = g; apply(g); others(peers);
   }
 }
 function others(peers) { for (const q of peers) if (!q.sameTab && pl.has(q.peer)) readPlayer(pl.get(q.peer), q.presence) }
