@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lost Property</title>
+<meta name="claude:search" content="Lost Property is a first-person 3D horror game for computer. A realistic first-person co-op horror game for 1 to 6 players on computer. You search an abandoned station basement with a flashlight and a spirit meter, work out which belongings were the ghost's, burn them in the furnace and escape. Ghost hunts, lockers, working doors, moving mannequins, a shop between nights and a new layout each time.">
+<meta property="og:title" content="Lost Property"><meta property="og:description" content="A co-op horror game for 1 to 6 friends. Find what was hers, burn it, and get out."><meta property="og:image" content="cover.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hammersmith+One&family=Special+Elite&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#e4dccb;--dim:#a79d8a;--ox:#2b2522;--hot:#d8c79a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a0607;color:var(--ink);font:17px/1.45 "Hammersmith One","Gill Sans","Trebuchet MS",sans-serif}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:#1a0a0c;background:var(--hot);border:0;border-radius:4px;min-height:48px;padding:10px 26px;font-size:20px;cursor:pointer}
+button:hover{background:#efe2bd}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button.b{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--dim)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.cr{font-size:14px;line-height:1.5;max-width:60ch}.cr a{color:inherit}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<style>
+:root{--type:"Special Elite","Courier New",monospace;--sign:"Hammersmith One","Gill Sans","Trebuchet MS",sans-serif;--pap:#dccfaa;--pap2:#c9b98e;--pen:#241b12;--fade:#6b5a3f;--red:#7a1f19;
+--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011 .016' numOctaves='5' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .26 0 0 0 0 .17 0 0 0 0 .08 0 0 0 1.3 -.56'/%3E%3C/filter%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .14 0 0 0 0 .08 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23a)'/%3E%3Crect width='420' height='420' filter='url(%23b)'/%3E%3C/svg%3E");
+--rust:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='300'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.021 .034' numOctaves='6' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .03 0 0 0 0 .02 0 0 0 6 -3.5'/%3E%3C/filter%3E%3Crect width='520' height='300' filter='url(%23a)'/%3E%3C/svg%3E")}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:safe center;gap:18px;padding:32px max(32px,6vw);overflow:auto;font-family:var(--type)}
+.scr>*{flex:none}.scr h2{font:400 44px/1.05 var(--sign);margin:0}.scr p{margin:0}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+/* the painted station sign */
+.sign{align-self:flex-start;position:relative;font:400 clamp(44px,6.6vw,92px)/.95 var(--sign);margin:0;color:#ead9ae;background:var(--rust),linear-gradient(#6d1c1a,#4d1213);padding:.34em .5em .3em;box-shadow:inset 0 0 0 .05em #4d1213,inset 0 0 0 .085em #d9c08a,0 .16em .5em #000c;text-shadow:0 2px 0 #2a0808;transform:rotate(-.7deg);transform-origin:12% 0}
+.sign::before,.sign::after{content:"";position:absolute;top:.2em;width:.13em;height:.13em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d8cfb8,#4a4238 70%);box-shadow:0 1px 2px #000}.sign::before{left:.19em}.sign::after{right:.19em}
+/* luggage tags */
+.tags{display:grid;gap:9px;justify-items:start;width:min(400px,86vw)}
+.tag,.scr button{font:400 20px/1.1 var(--type);color:var(--pen);background:var(--grain),linear-gradient(100deg,#d5c394,#c4b07c);border:0;border-radius:0;min-height:50px;padding:14px 24px 10px 52px;text-align:left;cursor:pointer;clip-path:polygon(18px 0,100% 0,100% 100%,18px 100%,0 calc(100% - 15px),0 15px);-webkit-mask:radial-gradient(circle at 23px 50%,#0000 6px,#000 6.6px);mask:radial-gradient(circle at 23px 50%,#0000 6px,#000 6.6px);transition:transform .16s,filter .16s}
+.tag{width:100%;display:flex;justify-content:space-between;gap:12px}.tag small{font-size:14px;color:var(--fade)}
+.scr button:hover:not(:disabled),.tag.on_{transform:translateX(12px);filter:brightness(1.14)}.tag.on_{background:var(--grain),linear-gradient(100deg,#e3b48c,#cf9468)}
+.tag.big{font-size:27px;min-height:66px;padding-top:21px}
+.scr button:disabled{filter:grayscale(.7) brightness(.6);cursor:default}
+.scr button:focus-visible{outline:0;transform:translateX(12px);filter:brightness(1.3)}
+button.b{box-shadow:none}
+/* forms on old paper */
+.paper{position:relative;color:var(--pen);background:var(--grain),linear-gradient(170deg,#e2d6b2,#cbbb90);padding:26px 30px 24px;width:min(480px,88vw);box-shadow:0 18px 50px #000b;font:400 17px/1.45 var(--type)}
+.paper h3{font:400 25px/1.1 var(--type);margin:0 0 4px}.paper .no{position:absolute;right:28px;top:30px;font-size:14px;color:var(--red)}.paper .sub{font-size:14px;color:var(--fade);margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid #24190f66}
+.paper p+p{margin-top:12px}.paper a{color:var(--red)}
+.paper button{background:var(--grain),linear-gradient(#7d2520,#5f1815);color:#efe0ba;font-size:18px;min-height:46px;padding:13px 20px 9px 46px}
+.paper button.b{background:none;color:var(--pen);-webkit-mask:none;mask:none;clip-path:none;padding:8px 2px 4px;border-bottom:2px solid var(--pen);min-height:38px;font-size:17px}.paper button.b:hover{transform:none;color:var(--red);border-color:var(--red)}.paper button.b:focus-visible{transform:none;outline:3px solid var(--red);outline-offset:3px}
+.fld{display:grid;grid-template-columns:118px minmax(0,1fr) auto;gap:14px 12px;align-items:end;margin:6px 0 18px}.fld label{padding-bottom:6px}
+.fld input{font:400 23px/1 var(--type);color:#1d2b52;background:none;border:0;border-bottom:2px dotted #24190f99;height:42px;padding:6px 4px 0;width:100%;border-radius:0}.fld input::placeholder{color:#24190f4d}.fld input:focus-visible{outline:0;border-bottom:2px solid var(--red);background:#fff3}#jc{text-transform:uppercase;letter-spacing:.24em}
+.stamp{position:absolute;right:20px;bottom:16px;font:400 19px/1.1 var(--sign);color:var(--red);border:3px solid var(--red);padding:7px 12px;transform:rotate(-8deg);opacity:.42;text-align:center;pointer-events:none}
+#nets{color:var(--red);min-height:1.5em;margin-top:12px}
+/* title layout */
+#title{background:linear-gradient(90deg,#040505e8 0,#0405058c 36%,#04050500 66%);justify-content:center}
+.left{display:grid;gap:18px;justify-items:start;width:max-content;max-width:86vw}.left .lead{max-width:400px}.left .sign{font-size:clamp(44px,5vw,72px)}.left .sign{white-space:nowrap}.desk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
+.lead{max-width:44ch;color:#d3c7a8;font-size:18px;line-height:1.5}
+.pan{display:none}.pan.on_{display:block;animation:slip .28s ease-out}@keyframes slip{from{transform:translateY(16px) rotate(1.2deg);opacity:0}}
+.pan .scroll{max-height:58vh;overflow:auto;padding-right:10px;scrollbar-width:thin;scrollbar-color:#24190f80 #0000}
+#foot{font-size:15px;color:#a89b7c}#phone{color:#e0a45a}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:0 0 16px;font-size:16px}.keys dt{color:var(--red)}.keys dd{margin:0}
+.ld{height:4px;background:#fff2;width:min(400px,86vw)}.ld[hidden]{display:none}.ld i{display:block;height:100%;width:0;background:var(--hot)}
+#ll p{margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid #24190f40}#ll strong{display:block;color:var(--red);font-weight:400}
+/* options */
+.set{display:grid;gap:2px}.set>div{display:grid;grid-template-columns:132px minmax(0,1fr) 74px;gap:14px;align-items:center;min-height:44px;border-bottom:1px solid #24190f33}.set output{text-align:right;color:#1d2b52;font-size:18px}
+.set input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:30px;background:linear-gradient(var(--pen),var(--pen)) center/100% 2px no-repeat;cursor:pointer;margin:0}
+.set input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:27px;background:linear-gradient(90deg,#5f1815,#94342b 45%,#5f1815);border:1px solid #2b0a08;box-shadow:0 2px 4px #0006}.set input[type=range]::-moz-range-thumb{width:15px;height:27px;border-radius:0;background:#7d2520;border:1px solid #2b0a08}
+.set input[type=range]:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.set select{font:400 17px/1 var(--type);color:#1d2b52;background:none;border:0;border-bottom:2px dotted #24190f99;height:36px;grid-column:2/4;width:100%;border-radius:0}.set select option{background:#dccfaa;color:#241b12}.set select option:disabled{color:#24190f80}
+.set input[type=checkbox]{appearance:none;-webkit-appearance:none;width:25px;height:25px;border:2px solid var(--pen);margin:0;cursor:pointer;display:grid;place-items:center}.set input[type=checkbox]:checked::after{content:"X";font:400 25px/1 var(--type);color:#1d2b52;transform:translateY(3px) rotate(6deg)}
+/* the other screens */
+#pause,#end{background:radial-gradient(ellipse at 70% 40%,#0a060766,#050303e0 75%)}#pause{backdrop-filter:blur(5px)}
+#pause .tags .sign{margin-bottom:12px}#pause .sign,#end .sign,#shop .sign,#lobby .sign{font-size:clamp(34px,4.4vw,60px)}#pause .desk{grid-template-columns:min(400px,86vw) minmax(0,1fr)}
+#lobby{background:linear-gradient(90deg,#040505f0 0,#040505b0 40%,#04050500 75%)}#code{font:400 clamp(60px,9vw,112px)/1 var(--type);color:#1d2b52;letter-spacing:.12em;user-select:text;margin:4px 0}
+#who{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;font-size:21px}#who li::before{content:"";display:inline-block;width:14px;height:20px;background:var(--c);margin-right:12px;vertical-align:-3px}
+#shop{background:#0a0607e6}#goods{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;width:min(960px,100%)}
+#shop .good{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:15px 18px 12px 50px;font-size:16px;line-height:1.35}.good strong{font-size:21px;font-weight:400}.good em{font-style:normal;font-size:21px;color:var(--red)}.good span{grid-column:1/-1;color:#4b3c28}#shop .good.own{filter:brightness(.72) saturate(.7)}
+#endp{padding-bottom:78px;max-width:620px;width:min(620px,88vw)}
+#hud{opacity:.9}#bars span{transition:opacity .5s}
+@media(min-width:1900px) and (min-height:950px){.scr>*{zoom:1.35}#hud>div:not(#slit){zoom:1.3}}@media(min-width:3200px) and (min-height:1700px){.scr>*{zoom:1.9}#hud>div:not(#slit){zoom:1.8}}
+@media(max-width:900px){.desk,#pause .desk{grid-template-columns:1fr}}
+@media(max-height:760px){.left{gap:10px}.left .sign{font-size:46px}.lead{font-size:16px;line-height:1.4}.tags{gap:6px}.sign{font-size:clamp(38px,5vw,64px)}.tag{min-height:44px;padding-top:11px}.tag.big{min-height:56px;padding-top:16px}.scr{gap:12px;padding-top:18px;padding-bottom:18px}.set>div{min-height:38px}}
+</style>
+<main id="title" class="scr">
+  <div class="desk">
+    <div class="left"><h1 class="sign">Lost Property</h1>
+  <p class="lead">Edith Vale kept everything this station ever lost. Find what was hers, burn it, and be in the lift before she finds you.</p>
+  <p id="phone" hidden>This game needs a computer with a keyboard and mouse.</p>
+    <nav class="tags">
+      <button id="play" class="tag big" disabled>Loading</button>
+      <button class="tag" data-p="friends">Go down with friends <small>2 to 6</small></button>
+      <button class="tag" data-p="options">Options</button>
+      <button class="tag" data-p="letters">Letters <small id="ls"></small></button>
+      <button class="tag" data-p="help">How to survive</button>
+      <button id="fs" class="tag">Full screen</button>
+    </nav></div>
+    <div>
+      <section class="paper pan" id="p-friends"><h3>Claim form</h3><span class="no">Form 30B</span><p class="sub">For parties of two to six</p>
+        <div class="fld"><label for="name">Your name</label><input id="name" maxlength="14" autocomplete="off" placeholder="Player"><button id="host" disabled>Host</button>
+        <label for="jc">Friend's code</label><input id="jc" maxlength="4" autocomplete="off" placeholder="ABCD"><button id="join" disabled>Join</button></div>
+        <button id="mic" class="b"></button><p id="nets" role="status"></p></section>
+      <section class="paper pan" id="p-options"><h3>Options</h3><p class="sub">Saved in this browser</p></section>
+      <section class="paper pan" id="p-letters"><h3>Dead letters</h3><p class="sub">One lies on the floor every night, sealed with red wax. The back of each one tells you where something is hidden that night.</p><div id="ll" class="scroll"></div></section>
+      <section class="paper pan" id="p-help"><h3>How to survive</h3><p class="sub">Notice to all night staff</p><div class="scroll"><dl class="keys">
+        <dt>W A S D</dt><dd>Walk, look with the mouse</dd><dt>Shift</dt><dd>Run, but she hears you</dd><dt>C</dt><dd>Crouch, quiet and harder to see</dd>
+        <dt>E</dt><dd>Take, open, hide, burn, read, help a friend</dd><dt>F</dt><dd>Flashlight</dd><dt>Right mouse</dt><dd>Hold to focus the light and drive her back</dd>
+        <dt>Space</dt><dd>Hold your breath while you hide</dd><dt>Q</dt><dd>Throw what you hold to distract her</dd><dt>Wheel</dt><dd>Switch between the things you carry</dd>
+        <dt>Left mouse</dt><dd>Take a photo, on the camera night</dd><dt>1 to 6</dt><dd>Call out to friends</dd><dt>T</dt><dd>Hold to talk on the radio, with voice chat on</dd><dt>V</dt><dd>Mute or unmute yourself</dd></dl>
+        <h3>The ghost meter</h3><p class="cr">You hold it in your left hand. It finds the things that belonged to her. No lights: nothing near. One light: about 9 steps away. Three lights: close, maybe behind a wall. Five lights: right at your feet. Look straight at an object and it tells you if that one is hers. If all the lights flicker, she is near.</p><h3 style="margin-top:18px">Credits</h3><p class="cr">3D models from Sketchfab, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> and changed for this game: <a href="https://sketchfab.com/3d-models/ghost-woman-a-pose-f4f4f2f59f124f54a787438bb3ed9ab0" target="_blank" rel="noopener">Ghost Woman A-Pose</a> by FLUXIUM3D, <a href="https://sketchfab.com/3d-models/male-character-e0bfd4ef7f7c424eac21dc770faaf4a3" target="_blank" rel="noopener">Male Character</a> by Sarvdnya-cheke, <a href="https://sketchfab.com/3d-models/first-person-arms-e3c42c05b22944e5839deb8e003f0987" target="_blank" rel="noopener">First Person arms</a> by DJMaesen, <a href="https://sketchfab.com/3d-models/kii-meter-for-ghost-hunting-b03038ea3ad740f99730ffd1c3ced103" target="_blank" rel="noopener">KII Meter for Ghost Hunting</a> by johnnyNr5, <a href="https://sketchfab.com/3d-models/flashlight-fc5a0e9799de4eda932f2714f63f8d0c" target="_blank" rel="noopener">Flashlight</a> by Brandon Baldwin.</p><p class="cr">Sounds, edited and mixed: <a href="https://opengameart.org/content/horror-sound-effects-library" target="_blank" rel="noopener">Horror Sound Effects Library</a> by Little Robot Sound Factory (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>), FilmCow Royalty Free Sound Effects, and free recordings by qubodup, Fantozzi, Fupi and WuxiaScrub on OpenGameArt.</p><p class="cr">Her face: MakeHuman, with a skin by OnlyTheGhosts (CC0).</p><p class="cr">Walls, floors and furniture: free scans from Poly Haven.</p><p class="cr">Movement: Carnegie Mellon University motion capture database. The database was created with funding from NSF EIA-0196217. Mannequins: MakeHuman.</p></div></section>
+    </div>
+  </div>
+  <p id="gpu" hidden></p>
+  <p id="foot"><span id="load" role="status">Loading</span></p><div class="ld"><i id="bar"></i></div>
+</main>
+<section id="lobby" class="scr" hidden>
+  <div class="paper"><h3>Your code</h3><p id="code"></p><p id="lw" role="status"></p><ul id="who"></ul></div>
+  <div class="row"><button id="go">Start</button><button id="lback">Leave</button></div>
+</section>
+<section id="shop" class="scr" hidden>
+  <h2 id="sh" class="sign"></h2><p id="bank" class="lead"></p><div id="goods"></div>
+  <div class="row"><button id="next"></button><button id="shome">Main menu</button></div><p id="sw" hidden>Waiting for the host to start the next night.</p>
+</section>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 4px #000}
+#hud>div{position:absolute}
+#money{left:28px;top:22px;font-size:32px;line-height:1.1}
+#money small{display:block;font-size:16px;color:var(--dim)}
+#lift{right:28px;top:22px;display:flex;gap:10px;align-items:center;font-size:18px}
+#lift i{width:0;height:0;border:8px solid transparent;border-bottom:18px solid var(--hot);border-top:0;display:block}
+#dot{left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff9}
+#dot.on{background:var(--hot);transform:scale(1.8)}
+#act{left:0;right:0;top:56%;text-align:center;font-size:20px}
+#msg{left:max(16px,18%);right:max(16px,18%);bottom:17%;text-align:center;font-size:22px;transition:opacity .4s}
+#bars{left:28px;bottom:26px;width:190px;display:grid;gap:6px;font-size:15px}
+#bars b{display:block;height:7px;background:#fff3;border-radius:4px;overflow:hidden}
+#bars b i{display:block;height:100%;background:var(--ink)}
+#bars #mt{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:none;overflow:visible}#bars #mt i{border-radius:2px;background:#fff3}#bars #mt i.on{background:#8fd14f}#bars #mt i.on:nth-child(3){background:#e8c93a}#bars #mt i.on:nth-child(4){background:#ef8d2f}#bars #mt i.on:nth-child(5),#bars #mt.g i.on{background:#e5392a}#bars #mt.g{animation:mg .16s steps(2) infinite}@keyframes mg{50%{opacity:.35}}#bars em{font-style:normal}#bag .hers{color:var(--hot)}
+#bag{right:28px;bottom:24px;display:grid;gap:3px;justify-items:end;text-align:right}#bagt{font-weight:400;font-size:20px}#bagw{font-size:14px;opacity:.85}#bagw.hers{color:#ff6a4d;opacity:1}#bagk{font-size:12px;opacity:.6;min-height:15px}
+#slots{display:flex;gap:8px;margin:6px 0 3px}.slot{width:78px;height:78px;border-radius:6px;background:#0a0c0ccc;box-shadow:inset 0 0 0 1px #ffffff38;display:grid;place-items:center}.slot img{width:70px;height:70px;filter:drop-shadow(0 3px 4px #000)}.slot img.new{animation:got .3s ease-out}.slot.no{background:#0a0c0c70;box-shadow:inset 0 0 0 1px #ffffff1c}.slot.hers{background:#3a0d08d9}.slot.sel{box-shadow:inset 0 0 0 2px var(--ink)}.slot.hers.sel{box-shadow:inset 0 0 0 2px #ff6a4d}@keyframes got{from{transform:scale(1.5);opacity:0}}@media(prefers-reduced-motion:reduce){.slot img.new{animation:none}}
+#eye{left:50%;top:22px;transform:translateX(-50%);font-size:20px;color:var(--hot)}
+#slit{inset:0}#slit.h0{background:repeating-linear-gradient(#030404 0 5vh,#03040400 5.4vh 9.6vh,#030404 10vh)}#slit.h1{background:linear-gradient(90deg,#050302 0 34%,#05030200 37% 48%,#050302 49% 51%,#05030200 52% 63%,#050302 66%)}#slit.h2,#slit.h3{background:radial-gradient(ellipse at 50% 60%,#0000 45%,#000c 85%)}#slit.h4{background:linear-gradient(90deg,#120504 0 38%,#1205045e 42%,#0000 46% 55%,#1205045e 59%,#120504 63%)}
+#air{left:50%;top:calc(56% + 48px);transform:translateX(-50%);font-size:21px;color:#ff8a6a;text-shadow:0 1px 6px #000}#cam{left:50%;bottom:26px;transform:translateX(-50%);font-size:15px;opacity:.75}#tw{left:50%;top:22px;transform:translateX(-50%);font-size:26px;color:#ffb45a;text-shadow:0 1px 6px #000}#bars[hidden],#bag[hidden]{display:none}
+#hold{left:50%;top:calc(56% + 34px);height:6px;margin-left:-60px;background:var(--hot);border-radius:3px}
+#team{left:28px;top:96px;display:grid;gap:2px;font-size:18px}
+#map{position:absolute;right:28px;top:64px;width:190px;height:190px;border-radius:4px;opacity:.9}#map[hidden]{display:none}
+#hud.dead>:not(#msg):not(#team):not(#spec){visibility:hidden}
+#spec{left:0;right:0;bottom:8%;text-align:center;font-size:19px}
+#rep{right:28px;top:28px;background:var(--grain),linear-gradient(170deg,#e2d6b2,#cbbb90);color:var(--pen);text-shadow:none;font-family:var(--type);transform:rotate(.8deg);box-shadow:0 14px 40px #000a;padding:20px 28px 16px;font-size:19px;min-width:340px}#rep strong{font-weight:400;color:var(--red)!important}#rep p{margin:5px 0}#rep p:first-child{font-size:24px;margin-bottom:12px}
+#letter{z-index:2;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-.6deg);width:min(560px,86vw);background:var(--grain),linear-gradient(170deg,#ece2c4,#d3c49b);color:#2a2118;text-shadow:none;font-family:var(--type);padding:34px 40px 26px;font-size:20px;line-height:1.5;box-shadow:0 20px 70px #000c}#letter strong{display:block;font-size:17px;color:#7c1f1a;margin-bottom:14px}#letter small{display:block;margin-top:22px;font-size:15px;color:#6b5d47}
+#lb{display:block;margin-top:18px;padding-top:14px;border-top:2px dotted #24190f80;color:#1d2b52}
+</style>
+<section id="hud" hidden aria-label="Game status">
+  <div id="slit" hidden></div><div id="air" role="status"></div><div id="cam"></div><div id="tw" role="status"></div><div id="spec" role="status"></div><div id="rep" hidden></div><div id="letter" hidden><strong id="ln"></strong><span id="lt"></span><span id="lb"></span><small id="lc"></small></div>
+  <div id="money"><span></span><small></small></div><div id="team"></div><canvas id="map" hidden></canvas>
+  
+  <div id="lift"><i></i><span></span></div>
+  <div id="dot"></div><div id="act"></div><div id="hold"></div><div id="msg" role="status"></div>
+  <div id="bars"><span>Stamina<b><i id="sta"></i></b></span><span>Ghost meter: <em id="mtw"></em><b id="mt"><i></i><i></i><i></i><i></i><i></i></b></span><span>Battery<b><i id="bat"></i></b></span><span>Nerves<b><i id="san"></i></b></span></div>
+  <div id="bag"><strong id="bagt"></strong><span id="bagw"></span><div id="slots"></div><small id="bagk"></small></div>
+</section>
+
+<section id="pause" class="scr" hidden>
+  <div class="desk">
+    <div class="tags"><h2 id="ph" class="sign">Paused</h2><button id="resume" class="tag big">Keep playing</button><button id="inv" class="tag" hidden>Copy invite link</button><button id="mic2" class="tag"></button><button id="quit" class="tag">Give up</button>
+      <p id="fps" class="lead" style="margin-top:14px;font-size:15px"></p><p id="again" hidden>Wait a second, then click again.</p></div>
+    <section class="paper" id="p-pause"><h3>Options</h3><p class="sub">Saved in this browser</p>
+      <div class="set" id="setbox">
+        <div><label for="sens">Mouse speed</label><input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1"><output></output></div>
+        <div><label for="fov">View width</label><input id="fov" type="range" min="60" max="95" step="1" value="70"><output></output></div>
+        <div><label for="vol">Volume</label><input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"><output></output></div>
+        <div><label for="vvol">Voice chat</label><input id="vvol" type="range" min="0" max="2" step="0.1" value="1"><output></output></div>
+        <div><label for="micsel">Microphone</label><select id="micsel"></select></div>
+        <div><label for="gfx">Graphics</label><input id="gfx" type="range" min="0" max="3" step="1" value="1"><output></output></div>
+        <div><label for="bri">Brightness</label><input id="bri" type="range" min="0.6" max="2.2" step="0.1" value="1.1"><output></output></div>
+        <div><label for="glow">Flashlight</label><select id="glow"></select></div>
+        <div><label for="shk">Screen shake</label><input id="shk" type="checkbox" checked><span></span></div>
+      </div></section>
+  </div>
+</section>
+
+<section id="end" class="scr" hidden>
+  <h2 id="eh" class="sign"></h2>
+  <div class="paper" id="endp"><h3>Station report</h3><p class="sub">To be filed with the night book</p><p id="ep"></p><div class="stamp" id="es">Unclaimed</div></div>
+  <div class="row"><button id="retry">Try again</button><button id="home">Main menu</button></div><p id="ew" hidden>Waiting for the host to try again.</p>
+</section>
+
+<script>
+// the menu works before the game has arrived, and anything that goes wrong is said out loud
+(() => { const $ = i => document.getElementById(i), why = t => { if (window.lostProperty) return; window.LPfail = 1; $('play').textContent = 'Could not start'; $('load').textContent = t + ' Reload the page, and send a picture of this line if it stays.'; $('load').style.color = '#ff9a6a' };
+  window.menuTab = p => { for (const e of document.querySelectorAll('.pan')) e.classList.toggle('on_', e.id === 'p-' + p); for (const b of document.querySelectorAll('[data-p]')) b.classList.toggle('on_', b.dataset.p === p) }; let at = '';
+  for (const b of document.querySelectorAll('[data-p]')) b.onclick = () => { at = at === b.dataset.p ? '' : b.dataset.p; menuTab(at); if (at === 'options') $('p-options').append($('setbox')) };
+  addEventListener('error', e => why('Problem: ' + (e.message || (e.target?.src || e.target?.href || 'a file').split('/').pop() + ' did not load') + '.'), true); addEventListener('unhandledrejection', e => why('Problem: ' + String(e.reason?.message || e.reason?.target?.src?.split('/').pop() || e.reason).slice(0, 160) + '.'));
+  const c = document.createElement('canvas'); if (!c.getContext('webgl2')) why('This browser cannot draw 3D. Turn on graphics acceleration in the Chrome settings.') })();
+</script>
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
