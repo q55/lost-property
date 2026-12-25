@@ -150,6 +150,7 @@ button.b{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(
 <style>
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 4px #000}
 #hud>div{position:absolute}
+#stats{position:fixed;z-index:30;left:50%;top:0;transform:translateX(-50%);display:flex;gap:16px;padding:3px 14px 4px;background:#000a;border-radius:0 0 6px 6px;font:14px/1.3 ui-monospace,Consolas,monospace;color:#d8d2c4;pointer-events:none;white-space:nowrap}#stats[hidden]{display:none}#stats .g{color:#a9d59b}#stats .y{color:#f0c65a}#stats .r{color:#ff8066}@media(min-width:1900px){#stats{font-size:18px}}
 #money{left:28px;top:22px;font-size:32px;line-height:1.1}
 #money small{display:block;font-size:16px;color:var(--dim)}
 #lift{right:28px;top:22px;display:flex;gap:10px;align-items:center;font-size:18px}
@@ -194,6 +195,7 @@ kbd{display:inline-block;min-width:1.5em;padding:.12em .42em .1em;margin:0 .45em
 #letter{z-index:2;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-.6deg);width:min(560px,86vw);background:var(--grain),linear-gradient(170deg,#ece2c4,#d3c49b);color:#2a2118;text-shadow:none;font-family:var(--type);padding:34px 40px 26px;font-size:20px;line-height:1.5;box-shadow:0 20px 70px #000c}#letter strong{display:block;font-size:17px;color:#7c1f1a;margin-bottom:14px}#letter small{display:block;margin-top:22px;font-size:15px;color:#6b5d47}
 #lb{display:block;margin-top:18px;padding-top:14px;border-top:2px dotted #24190f80;color:#1d2b52}
 </style>
+<div id="stats" hidden></div>
 <section id="hud" hidden aria-label="Game status">
   <div id="slit" hidden></div><div id="air" role="status"></div><div id="cam"></div><div id="tw" role="status"></div><div id="spec" role="status"></div><div id="rep" hidden></div><div id="letter" hidden><strong id="ln"></strong><span id="lt"></span><span id="lb"></span><small id="lc"></small></div>
   <div id="money"><span></span><small></small></div><div id="team"></div><canvas id="map" hidden></canvas><canvas id="radar" hidden></canvas><canvas id="help" hidden></canvas>
@@ -222,6 +224,7 @@ kbd{display:inline-block;min-width:1.5em;padding:.12em .42em .1em;margin:0 .45em
         <div><label for="glow">Flashlight</label><select id="glow"></select></div>
         <div><label for="shk">Screen shake</label><input id="shk" type="checkbox" checked><span></span></div>
         <div><label for="fs_">Full screen</label><input id="fs_" type="checkbox" checked><span></span></div>
+        <div><label for="stat">FPS and ping</label><select id="stat"><option value="0">Off</option><option value="1">Simple</option><option value="2">More</option></select></div>
         <div><label for="caps_">Captions</label><input id="caps_" type="checkbox" checked><span></span></div>
       </div></section>
   </div>
@@ -244,6 +247,6 @@ kbd{display:inline-block;min-width:1.5em;padding:.12em .42em .1em;margin:0 .45em
 </script>
 <script>navigator.serviceWorker?.register("./sw.js").catch(() => {})</script>
 <script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
-<script type="module" src="./main.js?v=65bda884"></script>
+<script type="module" src="./main.js?v=d0c858bb"></script>
 </body>
 </html>
