@@ -1,7 +1,7 @@
 // Lost Property: loading, materials, lighting, post effects, characters and the map builder.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BONES, CLIPS } from './anim.js?v=ae9fe74b';
+import { BONES, CLIPS } from './anim.js?v=917dc267';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -585,6 +585,7 @@ export function build(seed, count, night = 1, need = 3, lobby = null, job = 0) {
   if (night === 6 && !lobby) { const k = ITEMS.length - 1, o = makeItem(k), q = cells.filter(c => Math.hypot(c[0] - cellOf(w.furn.x), c[1] - cellOf(w.furn.z)) > 5)[0] || cells[0]; o.visible = false; let px, pz, n = 0; do { px = mid(q[0]) + R() * 1.4 - .7; pz = mid(q[1]) + R() * 1.4 - .7; if (n === 20) { px = mid(q[0]) + .1; pz = mid(q[1]) } } while (![.2, .4, .6, .8, 1].every(t => free(mid(q[0]) + (px - mid(q[0])) * t, mid(q[1]) + (pz - mid(q[1])) * t, .62, .62)) && n++ < 21); o.position.set(px, 0, pz); w.root.add(o); w.items.push({ k, x: px, z: pz, o, yaw: R() * 6, cur: true, last: true }) }
   // tonight's letter, on the floor somewhere far from the lift
   if (!lobby) for (const q of [...cells].reverse()) { if (Math.hypot(q[0], q[1] - CR) < 4 || used.includes(q) || !free(mid(q[0]) + .3, mid(q[1]) - .2, .7, .7) || !free(mid(q[0]) + .1, mid(q[1]), .6, .6)) continue; const x = mid(q[0]) + .3, z = mid(q[1]) - .2, t = LET ??= canvasTex(256, 176, (g, W_, H_) => { g.fillStyle = '#e8dfc6'; g.fillRect(0, 0, W_, H_); g.strokeStyle = '#b8a884'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(W_ / 2, 104); g.lineTo(W_, 0); g.moveTo(0, H_); g.lineTo(98, 82); g.moveTo(W_, H_); g.lineTo(W_ - 98, 82); g.stroke(); g.strokeRect(2, 2, W_ - 4, H_ - 4); g.fillStyle = '#7c1f1a'; g.beginPath(); g.arc(W_ / 2, 100, 19, 0, 7); g.fill() }), g = new THREE.Mesh(PLANE, LETM ??= new THREE.MeshStandardMaterial({ map: t, roughness: .8, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .16 })); g.scale.set(.34, .234, 1); g.rotation.set(-Math.PI / 2, 0, R() * 6); g.position.set(x, .014, z); g.receiveShadow = true; w.root.add(g); w.letter = { g, x, z }; break }
+  if (!lobby) { const q = spotFor(['office', 'bedroom', 'nursery', 'ward', 'kitchen'], true, 9); if (q) { const g = P('gclock'); g.position.set(q.x, 0, q.z); g.rotation.y = R() * 6; w.root.add(g); w.big = { x: q.x, z: q.z, yaw: g.rotation.y, g } } }
   w.dummies = []; for (let i = 0; i < (lobby || night === 3 ? 0 : clamp(night - 1, 0, 2)); i++) { const c = cells[cells.length - 6 - i * 3]; w.dummies.push([c[0], c[1]]) }
   scene.add(w.root); R = Math.random; return w;
 }

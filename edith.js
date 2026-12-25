@@ -37,6 +37,9 @@ export function old(t, s) {
   return say([`${cap(w[0] || 'yes')}? Come closer${N}. The radio is bad.`, `I am ${s.near}. Say it again.`]);
 }
 
+/* she speaks first */
+export function first(why, s) { const n = s.player && s.player !== 'Player' ? s.player : 'you there', b = s.burned && s.burned !== 'nothing' ? s.burned.split(',').pop().trim() : ''; const l = /burned/.test(why) && b ? [`I can smell my ${b}. It smells like that night.`, `That was my ${b}. I will take something of yours now.`] : /hiding/.test(why) ? ['I hid too, once. They found the door before they found me.', 'It is small in there. It gets smaller.'] : /alone/.test(why) ? [`${n}. Your friends stopped listening for you.`, `They went the other way, ${n}. I did not.`] : /caught/.test(why) ? ['One of you is on the floor. It is quiet there. Come and see.'] : s.mood === 'sad' ? ['Did you hear a child just now? No. No, it is never her.', `My chair is empty. You walk past it like everybody does.`] : s.mood === 'playful' ? ['I counted your steps. You missed one.', `I am behind one of the doors, ${n}. Guess.`] : [`You touched something in ${s.room}. Put it back.`, 'Take, take, take. He was like that.']; return { say: one(l), do: one(['none', 'knock', 'lights']) } }
+
 /* a few seconds of speech, made small enough to send */
 export async function record(stream, ctx) {
   const l = [], r = new MediaRecorder(stream), end = new Promise(k => r.onstop = k); r.ondataavailable = e => l.push(e.data); r.start();

@@ -9,6 +9,8 @@ const PERSON = `You are Edith Vale, a ghost in a scary computer game called Lost
 
 Answer what the player REALLY said. Pick up their own words, their name, and what is happening right now. Never give a stock line, never repeat an earlier answer.
 How you talk: two short sentences, 10 to 24 words together. Never a bare fact, never only three or four words. Give one small strange detail each time: a sound, a smell, something you saw them do, something she used to say. Simple English, even if they speak another language. Cold, strange, sad or playful, like a real person who has been alone for a very long time. No stage directions, no quotes, no emojis. Never say you are an AI, a game or a character.
+Speak straight to them as "you". Never describe their voice, and use their name only now and then. If temper is 0 or more and they ask kindly where something is, tell them the secret in your own words and choose hint.
+"before" is what happened on earlier nights. If it fits, remember it: a promise, a rude word, something they burned.
 You know: who is there, which room, who is alone, what they burned. Use it, not every time. You may lie or refuse, but "secret" is true and you share it only if they are kind or you choose hint.
 Your mood tonight shapes everything, but do not name it. sad: you miss the girl and wish somebody would rock your old chair again, as you did for her. playful: you are bored and want them to ask you for hide and seek. angry: you want what they took brought back and laid on your chair. Let them guess it from how you speak; say it openly only if they are kind.
 temper goes from -3 (furious) to 3 (at peace). Kindness, sorry, gentle questions, her name, or promises raise it. Insults, orders, lies, mockery lower it.
@@ -31,16 +33,16 @@ const cut = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]+/g, ' ').trim().s
 const hits = new Map; // a gentle brake for each visitor, on top of Cloudflare's own daily limit
 function tooFast(ip, n) { const now = Date.now(), l = (hits.get(ip) || []).filter(t => now - t < 60e3); if (hits.size > 5000) hits.clear(); if (l.length >= n) return true; l.push(now); hits.set(ip, l); return false }
 function scene(s) { // only known fields, only short ones
-  const o = {}; for (const k of ['player', 'room', 'mood', 'temper', 'night', 'light', 'hiding', 'power', 'burned', 'given', 'left', 'secret', 'carrying', 'near', 'time']) if (s?.[k] !== undefined) o[k] = typeof s[k] === 'number' ? s[k] : cut(s[k], 120);
+  const o = {}; for (const k of ['player', 'room', 'mood', 'temper', 'night', 'light', 'hiding', 'power', 'burned', 'given', 'left', 'secret', 'carrying', 'near', 'time', 'before']) if (s?.[k] !== undefined) o[k] = typeof s[k] === 'number' ? s[k] : cut(s[k], k === 'before' ? 260 : 120);
   if (Array.isArray(s?.friends)) o.friends = s.friends.slice(0, 5).map(f => cut(f, 60)); return o;
 }
 export function read(r) { // models wrap their answer in all sorts of things
   let t = r?.response ?? r?.choices?.[0]?.message?.content ?? r; let o = null; if (t && typeof t === 'object') o = t; else { t = String(t ?? '').replace(/<think>[\s\S]*?<\/think>/g, ''); const m = t.match(/\{[\s\S]*\}/); if (m) try { o = JSON.parse(m[0]) } catch { const q = m[0].match(/"say"\s*:\s*"((?:[^"\\]|\\.)*)"/); if (q) o = { say: q[1].replace(/\\(.)/g, '$1'), do: m[0].match(/"do"\s*:\s*"(\w+)"/)?.[1] } } if (!o && t.trim() && !t.includes('{')) o = { say: t } }
   const say = cut(o?.say, 220).replace(/[*_#<>`"]/g, '').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(); if (!say) return null; const d = String(o.do ?? 'none').toLowerCase().trim(); return { say: say.length > 170 ? say.slice(0, 170).replace(/[^.!?]*$/, '') || say.slice(0, 167) + '...' : say, do: DO.includes(d) ? d : 'none' };
 }
-async function think(env, words, s, past) {
+async function think(env, words, s, past, first) {
   const messages = [{ role: 'system', content: PERSON }]; for (const [a, b] of past) messages.push({ role: 'user', content: a }, { role: 'assistant', content: JSON.stringify({ say: b, do: 'none' }) });
-  messages.push({ role: 'user', content: `Now: ${JSON.stringify(scene(s))}\n${cut(s?.player, 20) || 'The player'} says: "${words}"` }); let last;
+  messages.push({ role: 'user', content: `Now: ${JSON.stringify(scene(s))}\n${first ? `Nobody spoke. You speak first, out of the dark, to ${cut(s?.player, 20) || 'the player'}, because ${first}. One line that makes them stop walking. do: none, knock, lights or near.` : `${cut(s?.player, 20) || 'The player'} says: "${words}"`}` }); let last;
   for (const m of MINDS) try { const r = read(await env.AI.run(m, { messages, max_tokens: 130, temperature: .9 })); if (r) return r } catch (e) { last = e; if (/neuron|daily|4006|limit/i.test(String(e?.message))) break } throw last || new Error('silence');
 }
 export default {
@@ -56,7 +58,7 @@ export default {
     const past = (Array.isArray(b.h) ? b.h : []).slice(-5).map(p => [cut(p?.[0], 160), cut(p?.[1], 180)]).filter(p => p[0] && p[1]), { readable, writable } = new TransformStream, w = writable.getWriter(), e = new TextEncoder, put = o => w.write(e.encode(JSON.stringify(o) + '\n'));
     (async () => {
       try {
-        let t = cut(b.t, 200); if (!t && typeof b.a === 'string' && b.a.length < 680e3) { const r = await env.AI.run(EARS, { audio: b.a, vad_filter: true, initial_prompt: 'A player talks to a ghost called Edith.' }); t = cut(r?.text, 200) }
+        const first = cut(b.e, 120); if (first) return void await put(await think(env, '', b.s, past, first)); let t = cut(b.t, 200); if (!t && typeof b.a === 'string' && b.a.length < 680e3) { const r = await env.AI.run(EARS, { audio: b.a, vad_filter: true, initial_prompt: 'A player talks to a ghost called Edith.' }); t = cut(r?.text, 200) }
         if (!t || /^[\s.,!?]*$/.test(t) || /^(thank you\.?|thanks for watching.*|you)$/i.test(t)) return void await put({ heard: '' }); await put({ heard: t }); await put(await think(env, t, b.s, past));
       } catch (x) { await put({ error: /neuron|daily|4006/i.test(String(x?.message)) ? 'tired' : 'silence' }) } finally { await w.close().catch(() => {}) }
     })();
