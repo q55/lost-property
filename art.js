@@ -1,7 +1,7 @@
 // Lost Property: loading, materials, lighting, post effects, characters and the map builder.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BONES, CLIPS } from './anim.js?v=7910a448';
+import { BONES, CLIPS } from './anim.js?v=caf6f237';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -266,9 +266,10 @@ function sitter(g, r, scale = 1) {
     r.done(); g.updateMatrixWorld(true); const a = push * 1.12 * f, h = .265; T_.set(TAB.x - f * .035, .80 + h * Math.cos(a) + sh, TAB.z - h * Math.sin(a) + sh); if (!locked) T_.set(X + f * .44, .80, TAB.z + f * .20); reach('r', T_, locked ? po.set(-f * .25, -1, f * .35).clone() : po.set(0, -.5, f).clone()); reach('l', T_.set(X + f * .50, .80, TAB.z - f * .24), po.set(0, -.4, -f).clone());
     r.done(); if (r.b.middle_01_r) fingers(r, 'r', locked ? .95 : .25); fingers(r, 'l', .2) };
 }
+const LENS = new THREE.MeshStandardMaterial({ color: 0x55534c, metalness: .95, roughness: .22 }), BULB2 = new THREE.SphereGeometry(.0075, 14, 10), BULBM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.35, 1) });
 export function makeAvatar(c) {
   const r = new Rig(playerG), g = new THREE.Group; g.add(r.root); r.root.traverse(o => { if (o.isMesh && /jacket/.test(o.material.name)) { o.material = o.material.clone(); o.material.color.copy(tint(c)).multiplyScalar(2.1).addScalar(.25) } });
-  g.rig = r; r.prep(); const tr = new THREE.Group; handsG.getObjectByName('right').traverse(o => { if (o.isMesh && /torch/.test(o.name)) { const m = new THREE.Mesh(torchGeo(o), o.material); m.castShadow = true; tr.add(m) } }); g.add(tr); g.torch = tr; const name = label('#e9e2d2'), talk = label('#ffd98a'); name.position.y = 2; talk.position.y = 2.16; g.add(name, talk); Object.assign(g, { name, talk });
+  g.rig = r; r.prep(); const tr = new THREE.Group; handsG.getObjectByName('right').traverse(o => { if (o.isMesh && /torch/.test(o.name)) { const gl = /glass/.test(o.name), m = new THREE.Mesh(torchGeo(o), gl ? LENS : o.material); m.castShadow = !gl; tr.add(m); if (gl) { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, c = b.getCenter(V3()), w = new THREE.Mesh(BULB2, BULBM); w.position.set(c.x, c.y, b.max.z + .001); tr.add(w) } } }); g.add(tr); g.torch = tr; const name = label('#e9e2d2'), talk = label('#ffd98a'); name.position.y = 2; talk.position.y = 2.16; g.add(name, talk); Object.assign(g, { name, talk });
   const grip = {}, L = r.leg, wr = {}; for (const k of 'lr') { const p = n => r.b[n + '_' + k].pos, kn = p('pinky_01').clone().sub(p('index_01')).normalize(), d = p('middle_01').clone().sub(p('hand')); d.addScaledVector(kn, -d.dot(kn)).normalize(); const palm = V3().crossVectors(kn, d).multiplyScalar(k === 'l' ? 1 : -1); grip[k] = { kn, d, palm, q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3().crossVectors(kn, palm), kn, palm)).invert(), s: k === 'l' ? -1 : 1 } }
   const curl = (k, v) => { for (let j = 1; j < 3; j++) r.ax(`middle_0${j}_${k}`, grip[k].kn, -grip[k].s * v) }, f = V3(), up = V3(), mb = new THREE.Matrix4;
   const upright = k => { for (const [n, v] of [['spine_01', .45], ['spine_02', .5], ['spine_03', .6], ['clavicle_l', .4], ['clavicle_r', .4], ['neck_01', .95], ['head', 1]]) r.D[n].slerp(qa.identity(), k * v) }; g.upright = upright;
