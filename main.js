@@ -1,8 +1,8 @@
 // Lost Property: rules, monsters, online play, sound and screens.
 // One player (the host) runs the monsters and the loot. Everyone else sends where they are and what they press.
 // Playing alone is the same code with nobody else connected.
-import * as A3 from './art.js?v=917dc267';
-import * as ED from './edith.js?v=917dc267';
+import * as A3 from './art.js?v=12fb5018';
+import * as ED from './edith.js?v=12fb5018';
 const { THREE, $, clamp, seeded, scene, cam, torch, near, bounce, pool, fireLight, ITEMS, makeItem, N, S, CR, mid, cellOf, edge, DX, DY, open, build, film, vol, gfx, COLORS } = A3;
 let HZ = 60; { const g = []; let p = 0; const f = t => { if (p) g.push(t - p); p = t; if (g.length < 90 && !window.lostProperty) requestAnimationFrame(f); else { g.sort((a, b) => a - b); if (g.length > 20) HZ = clamp(1000 / g[g.length * .3 | 0], 50, 300) } }; requestAnimationFrame(f) }
 $('load').textContent = 'Loading'; await A3.load((a, b) => { if ($('bar').parentElement.hidden || window.LPfail) return; $('play').textContent = a < b ? `Loading ${Math.round(a / b * 100)}%` : 'Almost ready'; $('load').textContent = 'The first visit takes about a minute'; $('bar').style.width = a / b * 100 + '%' }); A3.icons(); $('bar').parentElement.hidden = true;
@@ -173,7 +173,7 @@ function heardBy(p, id, w, line, d) {
   if (d === 'hunt' && (G.tm > -1.4 || G.t < (G.noH || 60))) d = 'angry'; if (d === 'game' && G.mood !== 1) { soothe(-.3); d = 'knock' }
   if (d === 'calm') { soothe(.7); quiet_(Math.min(70, E.next + 12)) } if (d === 'angry') { soothe(-.8); E.next = Math.max(6, E.next - 15); event('rage', E.x, E.z) } if (d === 'knock') event('knock', p.x + (rnd() - .5) * 4, p.z + (rnd() - .5) * 4); if (d === 'lights') event('dim', p.x, p.z);
   if (d === 'door') { const c = W().doors.map((q, i) => [Math.hypot(q.x - p.x, q.z - p.z), i]).sort((a, b) => a[0] - b[0])[0]; if (c) setDoor(c[1], !W().doors[c[1]].open, true) } if (d === 'near' && E.st === ROAM) { go(E, p.x, p.z); E.wait = 5; E.next = Math.min(E.next, 40) } if (d === 'show' && E.st === ROAM) appear(p);
-  if (d === 'leave') { soothe(.2); quiet_(Math.min(80, E.next + 22)); const [x, z] = p.x < 18 ? [mid(N - 2), p.z < 18 ? mid(N - 2) : mid(1)] : [mid(1), p.z < 18 ? mid(N - 2) : mid(1)]; if (E.st === ROAM) { go(E, x, z); E.wait = 8 } } if (d === 'game') hideSeek(); if (d === 'hunt') { G.noH = G.t + 60; soothe(.8); hunt(26) } if (d === 'hint') soothe(.2);
+  if (d === 'leave') { soothe(.2); quiet_(Math.min(80, E.next + 22)); const [x, z] = p.x < 18 ? [mid(N - 2), p.z < 18 ? mid(N - 2) : mid(1)] : [mid(1), p.z < 18 ? mid(N - 2) : mid(1)]; if (E.st === ROAM) { go(E, x, z); E.wait = 8 } } if (d === 'game') hideSeek(); if (d === 'hunt') { G.noH = G.t + 60; soothe(.8); hunt(26) } if (d === 'hint') { soothe(.2); note(`She lets it slip: ${secret()}.`, 8) }
   if (G.tm >= 2.9 && !G.kind) { G.kind = 1; G.tm = 1.5; letGo(p, 'Nobody was ever this kind to her.') }
 }
 function appear(p) { const E = G.mon; for (let k = 0; k < 40; k++) { const a = p.yaw + (rnd() - .5) * 1.5, r = 4.5 + rnd() * 5, o = { x: p.x - Math.sin(a) * r, z: p.z - Math.cos(a) * r }; if (o.x < 1 || o.z < 1 || o.x > 35 || o.z > 35) continue; push(o, .4); if (!clear(p.x, p.z, o.x, o.z, 1.4) || near2(o, p.x, p.z, 3.6)) continue; Object.assign(E, { x: o.x, z: o.z, st: SHOWN, bh: 0, shown: 2.4, tgt: p, path: [], goal: null, yaw: Math.atan2(p.x - o.x, p.z - o.z) }); event('show', o.x, o.z); return true } }
@@ -547,7 +547,7 @@ async function connect(host, code) {
   try {
     const api = await Promise.race([roomReady, new Promise(r => setTimeout(r, 15000, null))]); let room, mine; if (!api && !FREE) throw 0;
     if (api) { room = await api.join('lp-' + code); for (let i = 0; i < 60 && !(mine = room.peers().find(p => p.sameTab)); i++) await new Promise(r => setTimeout(r, 100)); if (!mine) throw 0 }
-    else { const N_ = await import('./net.js?v=917dc267'); for (let i = 0; !room; i++) try { room = await N_.join(code, host) } catch (e) { if (e.message === 'taken' && i < 5) { code = makeCode(); continue } if (['path', 'server'].includes(e.message) && i < 1) { $('nets').textContent = 'Still trying. Do not refresh'; continue } throw e } mine = { peer: room.me } }
+    else { const N_ = await import('./net.js?v=12fb5018'); for (let i = 0; !room; i++) try { room = await N_.join(code, host) } catch (e) { if (e.message === 'taken' && i < 5) { code = makeCode(); continue } if (['path', 'server'].includes(e.message) && i < 1) { $('nets').textContent = 'Still trying. Do not refresh'; continue } throw e } mine = { peer: room.me } }
     myId = mine.peer; net = { room, host, code, q: [], seq: 0, done: new Map, hostId: host ? myId : null, wait: 0, since: Date.now(), last: 0 }; pl.clear(); G = null; me = newMe(); pl.set(myId, me); store.set('name', me.name);
     if (room.link) { room.onvoice = hearFriend; if (mic) room.voice(mic) } $('inv').hidden = !room.link;
     for (const l of friendsLights) scene.add(l); mode = 'lobby'; show('lobby'); $('code').textContent = code.toUpperCase(); $('nets').textContent = ''; lobby(); if (host) gather(); send(true); if (room.link) setTimeout(() => { if (net?.room === room && room.through === 'relay') say('Your network blocks direct play, so you came in the long way round. Voice chat may not work for you.', 9) }, 12000);
