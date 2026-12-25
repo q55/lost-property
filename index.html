@@ -6,7 +6,7 @@
 <meta name="claude:search" content="Lost Property is a first-person 3D horror game for computer. A realistic first-person co-op horror game for 1 to 6 players on computer. You search an abandoned station basement with a flashlight and a spirit meter, work out which belongings were the ghost's, burn them in the furnace and escape. Ghost hunts, lockers, working doors, moving mannequins, a shop between nights and a new layout each time.">
 <meta property="og:title" content="Lost Property"><meta property="og:description" content="A co-op horror game for 1 to 6 friends. Find what was hers, burn it, and get out."><meta property="og:image" content="cover.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="preload" as="image" href="menu/bg.jpg">
+<link rel="preload" as="image" href="menu/bg.jpg"><link rel="preload" as="image" href="menu/brush.png">
 <style>
 @font-face{font-family:"Hammersmith One";src:url(fonts/hammersmith-one-latin-400-normal.woff2);font-display:swap}
 @font-face{font-family:"Special Elite";src:url(fonts/special-elite-latin-400-normal.woff2);font-display:swap}
@@ -41,8 +41,8 @@ button.b{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(
 .tag,.scr button{position:relative;isolation:isolate;display:inline-flex;align-items:center;gap:14px;font:500 23px/1 var(--sc);letter-spacing:.055em;color:var(--w);background:none;border:0;border-radius:0;box-shadow:none;min-height:46px;padding:3px 26px 5px;margin-left:-26px;text-align:left;cursor:pointer;text-shadow:0 1px 10px #000c;transition:color .12s}
 .tag{width:100%}.tag small{font-size:16px;letter-spacing:.03em;color:var(--g)}
 .tag::before,.scr button:not(.pk):not(.go)::before{content:"";position:absolute;z-index:-1;inset:-3px -34px -3px 0;background:url(menu/brush.png) 0 50%/100% 100% no-repeat;opacity:0;clip-path:inset(0 100% 0 0);transition:clip-path .28s cubic-bezier(.2,.8,.2,1),opacity .1s}
-.tag:is(:hover,:focus-visible,.on_):not(:disabled),.scr button:not(.pk):not(.go):is(:hover,:focus-visible):not(:disabled){color:#0c0f0e;text-shadow:none;background:none;outline:0}
-.tag:is(:hover,:focus-visible,.on_):not(:disabled)::before,.scr button:not(.pk):not(.go):is(:hover,:focus-visible):not(:disabled)::before{opacity:1;clip-path:inset(0)}
+.tag:is(:hover,:focus-visible,.on_):not(:disabled),.scr button:not(.pk):not(.go):is(:hover,:focus-visible,.on_):not(:disabled){color:#0c0f0e;text-shadow:0 0 5px #fff,0 0 12px #fffc;background:none;outline:0}
+.tag:is(:hover,:focus-visible,.on_):not(:disabled)::before,.scr button:not(.pk):not(.go):is(:hover,:focus-visible,.on_):not(:disabled)::before{opacity:1;clip-path:inset(0)}
 .tag:is(:hover,:focus-visible,.on_) small{color:#39403d}.scr button:disabled{color:#ffffff6b;cursor:default}
 /* sheets */
 .paper{position:relative;color:var(--w);background:linear-gradient(180deg,#0a0f0ed9,#070a0ae8);border-top:1px solid #ffffff52;padding:26px 32px 28px;width:min(520px,88vw);font:500 18px/1.5 var(--sc)}
@@ -72,10 +72,15 @@ button.b{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(
 .set select{font:500 18px/1 var(--sc);color:var(--w);background:none;border:0;height:38px;grid-column:2/4;width:100%}.set select option{background:#111716;color:var(--w)}.set select option:disabled{color:#ffffff60}
 .set input[type=checkbox]{appearance:none;-webkit-appearance:none;width:21px;height:21px;border:1px solid #ffffff90;margin:0;cursor:pointer;display:grid;place-items:center}.set input[type=checkbox]:checked::after{content:"";width:11px;height:11px;background:#fff}
 /* the other screens */
-#pause,#end{background:linear-gradient(90deg,#040707e6,#04070799 60%,#04070770)}#pause{backdrop-filter:blur(7px)}#pause .sign{margin-bottom:14px;font-size:clamp(40px,4.4vw,66px)}#pause .desk{grid-template-columns:min(430px,88vw) minmax(0,1fr)}
+#pause{background:linear-gradient(90deg,#040707e6,#04070799 60%,#04070770)}#pause{backdrop-filter:blur(7px)}#pause .sign{margin-bottom:14px;font-size:clamp(40px,4.4vw,66px)}#pause .desk{grid-template-columns:min(430px,88vw) minmax(0,1fr)}
 #lobby{background:linear-gradient(90deg,#040707e8,#04070780 60%,#04070730)}#code{font:500 clamp(64px,9vw,120px)/1 var(--ti);letter-spacing:.12em;user-select:text;margin:4px 0}
 #who{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;font-size:22px}#who li::before{content:"";display:inline-block;width:4px;height:20px;background:var(--c);margin-right:14px;vertical-align:-3px}
-#endp{padding-bottom:86px;width:min(620px,88vw)}
+#end{background:#050302;overflow:hidden}#end>*:not(#ebg){position:relative}#ebg{position:fixed;inset:0;overflow:hidden}#eimg{width:100%;height:100%;object-fit:cover;object-position:66% 0;transform-origin:70% 0;animation:lean 26s ease-out both,rise 2.2s ease-out both}#end.lost #eimg{animation:lean 26s ease-out both,rise 2.2s ease-out both,fire 3.1s linear infinite 2.2s}
+#ebg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#040201e8 0,#040201a6 34%,#04020100 62%),linear-gradient(0deg,#040201c0,#04020100 30%)}@keyframes lean{from{transform:scale(1.02)}to{transform:scale(1.09)}}@keyframes rise{from{opacity:0}30%{opacity:.12}36%{opacity:.7}42%{opacity:.2}}@keyframes fire{0%,100%{filter:brightness(1)}13%{filter:brightness(.93)}27%{filter:brightness(1.05)}41%{filter:brightness(.9)}58%{filter:brightness(1.03)}76%{filter:brightness(.95)}}
+#end .sign{font-size:clamp(54px,6.6vw,112px)}#eq{font:400 clamp(20px,1.7vw,26px)/1.3 var(--ti);color:#e6c9a2;letter-spacing:.02em}#eq:empty{display:none}
+.ltag{position:relative;align-self:flex-start;width:min(520px,88vw);padding:24px 34px 30px 92px;color:#2a1c10;font:400 20px/1.35 var(--type);background:var(--grain),linear-gradient(170deg,#dfcb9a,#bfa468);clip-path:polygon(44px 0,100% 0,100% 100%,44px 100%,0 calc(100% - 52px),0 52px);transform:rotate(-1.2deg);transform-origin:0 50%;animation:hang 1.1s cubic-bezier(.2,1.3,.4,1) .7s both}@keyframes hang{from{transform:translateX(-120%) rotate(-14deg)}}
+.ltag>i{position:absolute;left:24px;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;background:#070403;box-shadow:0 0 0 7px #8d5a2c,0 0 0 9px #5d3817}.ltag b{display:block;font:400 25px/1 var(--type);color:#7a1f19;letter-spacing:.06em;padding-bottom:12px;margin-bottom:12px;border-bottom:2px solid #7a1f1970}.ltag dl{display:grid;grid-template-columns:116px 1fr;gap:5px 12px;margin:0 0 14px}.ltag dt{color:#6d5533}.ltag dd{margin:0}.ltag p{font-size:17px;max-width:21em}.lost .ltag p{max-width:13.5em}
+.ltag .stamp{right:22px;bottom:26px;font:400 25px/1 var(--type);color:#a3201a;border:3px solid #a3201a;transform:rotate(-9deg);opacity:.85;animation:hit .22s ease-in 1.8s both}@keyframes hit{from{transform:rotate(-2deg) scale(2.6);opacity:0}}.won .ltag{padding-bottom:84px}.won .ltag p{max-width:none}
 /* supplies: what the team owns, what is for sale, and you, waiting at the counter */
 #shop{display:block;padding:0;overflow:hidden;background:linear-gradient(90deg,#070c0cf2 0,#070c0cd9 43%,#070c0c00 66%),linear-gradient(0deg,#050808cc,#05080800 30%)}
 .sh{position:absolute;left:max(48px,5.2vw);top:max(36px,6vh);width:min(620px,56vw);display:grid;gap:20px}.sh h2{margin:0;font:500 clamp(42px,4.4vw,64px)/1 var(--ti)}
@@ -108,7 +113,6 @@ button.b{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(
       <button class="tag" data-p="letters">Letters <small id="ls"></small></button>
       <button class="tag" data-p="help">How to play</button>
       <button class="tag" data-p="credits">Credits</button>
-      <button id="fs" class="tag">Full screen</button>
     </nav></div>
     <div>
       <section class="paper pan" id="p-friends"><h3>Online</h3><p class="sub">2 to 6 players. Create a room, or join a friend.</p>
@@ -172,10 +176,10 @@ button.b{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(
 #bars em.ok{color:#a9d59b}#bars em.bad{color:#ff8a6a}
 #wr{left:50%;bottom:6%;transform:translateX(-50%);width:460px;text-align:center;font:500 20px/1.3 var(--sc)}#wr p{display:flex;justify-content:space-between;margin:0 0 8px;font-size:24px}#wr[hidden]{display:none}
 #wt{position:relative;height:10px;background:linear-gradient(90deg,#b8442e,#b8442e 50%,#4f7f6d 50%);margin-bottom:22px}#wt i{position:absolute;left:50%;top:-6px;width:5px;height:22px;margin-left:-2px;background:#fff;box-shadow:0 0 0 2px #000a}
-#wz{position:relative;height:34px;background:#070b0bd0;box-shadow:inset 0 0 0 1px #ffffff40;overflow:hidden}#wz i{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#f0a24e30,#f0a24e 40%,#fff 50%,#f0a24e 60%,#f0a24e30)}#wz u{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#fff}#wz.ok{box-shadow:inset 0 0 0 2px #9fe0a8}#wz.bad{box-shadow:inset 0 0 0 2px #ff6a4d}#wz[hidden]{display:none}#wr small{display:block;margin-top:10px;font-size:18px}
+#wzb{left:50%;top:43%;transform:translate(-50%,-50%);width:210px;height:210px}#wz{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 10px #000a)}#wz[hidden]{display:none}#wz .d{fill:#0508088c}#wz .r{fill:none;stroke:#fffc;stroke-width:2.2}#wz1{fill:#ffffff2e;stroke:#fff;stroke-width:2}#wz2{fill:#fff;stroke:#fff;stroke-width:2;filter:drop-shadow(0 0 5px #fff)}#wzn path{fill:#ff2a1e;filter:drop-shadow(0 0 4px #ff2a1e)}#wz rect{fill:#0a0e0de0;stroke:#fff;stroke-width:2}#wz text{font:500 22px/1 var(--sc);fill:#fff;text-anchor:middle;letter-spacing:.04em}#wz.ok .r{stroke:#fff;stroke-width:5}#wz.great .r{stroke:#ffe9a8;stroke-width:7}#wz.bad .r{stroke:#ff3a28;stroke-width:5}#wz.bad .d{fill:#4a0a06a0}#wz.ok{animation:wzo .26s ease-out}@keyframes wzo{from{transform:scale(1.14)}}#wr small{display:block;margin-top:10px;font-size:18px}
 #hold{left:50%;top:calc(56% + 34px);height:6px;margin-left:-60px;background:var(--hot);border-radius:3px}
 #team{left:28px;top:96px;display:grid;gap:2px;font-size:18px}
-#map{position:absolute;right:28px;top:64px;width:190px;height:190px;border-radius:4px;opacity:.9}#map[hidden]{display:none}
+#map{position:absolute;right:28px;top:64px;width:250px;height:250px;opacity:.94}#map[hidden]{display:none}
 #hud.dead>:not(#msg):not(#team):not(#spec){visibility:hidden}
 #spec{left:0;right:0;bottom:8%;text-align:center;font-size:19px}
 #rep{right:28px;top:28px;background:var(--grain),linear-gradient(170deg,#e2d6b2,#cbbb90);color:var(--pen);text-shadow:none;font-family:var(--type);transform:rotate(.8deg);box-shadow:0 14px 40px #000a;padding:20px 28px 16px;font-size:19px;min-width:340px}#rep strong{font-weight:400;color:var(--red)!important}#rep p{margin:5px 0}#rep p:first-child{font-size:24px;margin-bottom:12px}
@@ -188,7 +192,7 @@ button.b{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(
   
   <div id="lift"><i></i><span></span></div>
   <div id="dot"></div><div id="act"></div><div id="tag" hidden></div><div id="hold"></div><div id="msg" role="status"></div>
-  <div id="hid" role="status"></div><div id="caps" aria-live="polite"></div><div id="gm"></div><div id="aim"></div><div id="list" hidden></div><div id="wr" hidden><p><b id="wa"></b><b id="wb"></b></p><div id="wt"><i></i></div><div id="wz"><i></i><u></u></div><small id="ws"></small></div><canvas id="brief" hidden></canvas>
+  <div id="hid" role="status"></div><div id="caps" aria-live="polite"></div><div id="gm"></div><div id="aim"></div><div id="list" hidden></div><div id="wr" hidden><p><b id="wa"></b><b id="wb"></b></p><div id="wt"><i></i></div><small id="ws"></small></div><div id="wzb"><svg id="wz" viewBox="0 0 200 200" hidden aria-hidden="true"><circle class="d" cx="100" cy="100" r="92"/><circle class="r" cx="100" cy="100" r="82"/><path id="wz1"/><path id="wz2"/><g id="wzn"><path d="M97.6 60L99 6h2l1.4 54z"/></g><rect x="62" y="83" width="76" height="34" rx="6"/><text x="100" y="107">Space</text></svg></div><canvas id="brief" hidden></canvas>
   <div id="bars"><span>Stamina<b><i id="sta"></i></b></span><span>Meter: <em id="mtw"></em><b id="mt"><i></i><i></i><i></i><i></i><i></i></b></span><span>Battery<b><i id="bat"></i></b></span><span>Nerves: <em id="why"></em><b><i id="san"></i></b></span></div>
   <div id="kit" hidden></div>
   <div id="bag"><strong id="bagt"></strong><span id="bagw"></span><div id="slots"></div><small id="bagk"></small></div>
@@ -209,14 +213,16 @@ button.b{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(
         <div><label for="bri">Brightness</label><input id="bri" type="range" min="0.6" max="2.2" step="0.1" value="1.1"><output></output></div>
         <div><label for="glow">Flashlight</label><select id="glow"></select></div>
         <div><label for="shk">Screen shake</label><input id="shk" type="checkbox" checked><span></span></div>
+        <div><label for="fs_">Full screen</label><input id="fs_" type="checkbox" checked><span></span></div>
         <div><label for="caps_">Captions</label><input id="caps_" type="checkbox" checked><span></span></div>
       </div></section>
   </div>
 </section>
 
 <section id="end" class="scr" hidden>
-  <h2 id="eh" class="sign"></h2>
-  <div class="paper" id="endp"><h3>Report</h3><p id="ep"></p><div class="stamp" id="es">Unclaimed</div></div>
+  <div id="ebg" aria-hidden="true"><img id="eimg" alt=""></div>
+  <h2 id="eh" class="sign"></h2><p id="eq"></p>
+  <div class="ltag" id="endp"><i></i><b>Lost property</b><dl id="est"></dl><p id="ep"></p><div class="stamp" id="es">Unclaimed</div></div>
   <div class="row"><button id="retry">Try again</button><button id="home">Main menu</button></div><p id="ew" hidden>Waiting for the host to try again.</p>
 </section>
 
@@ -230,6 +236,6 @@ button.b{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(
 </script>
 <script>navigator.serviceWorker?.register("./sw.js").catch(() => {})</script>
 <script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
-<script type="module" src="./main.js?v=16042696"></script>
+<script type="module" src="./main.js?v=ca202a6d"></script>
 </body>
 </html>
