@@ -1,7 +1,7 @@
 // Lost Property: loading, materials, lighting, post effects, characters and the map builder.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BONES, CLIPS } from './anim.js?v=12fb5018';
+import { BONES, CLIPS } from './anim.js?v=7910a448';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -289,6 +289,11 @@ export function icons() {
     const e = document.createElement('canvas'); e.width = e.height = n; const g = e.getContext('2d'), d = g.createImageData(n, n); for (let y = 0; y < n; y++) d.data.set(buf.subarray((n - 1 - y) * n * 4, (n - y) * n * 4), y * n * 4); g.putImageData(d, 0, 0); it.img = e.toDataURL('image/png'); it.cv = e }
   renderer.setRenderTarget(old); renderer.setClearColor(cc, ca); renderer.shadowMap.enabled = auto; rt.dispose(); out.dispose();
 }
+/* a motion tracker: a heavy little box with a round green screen */
+let TRK; export function tracker() {
+  TRK ??= { b: new THREE.BoxGeometry(.15, .045, .21), c: new THREE.CylinderGeometry(.056, .056, .012, 36), r: new THREE.TorusGeometry(.057, .006, 10, 40).rotateX(Math.PI / 2), a: new THREE.CylinderGeometry(.004, .005, .13, 10), k: new THREE.CylinderGeometry(.009, .01, .012, 14), m: new THREE.MeshStandardMaterial({ color: 0x4a5040, roughness: .62, metalness: .35 }), d: new THREE.MeshStandardMaterial({ color: 0x141513, roughness: .5, metalness: .5 }), s: new THREE.MeshStandardMaterial({ color: 0x05140a, roughness: .25, emissive: 0x39ff7a, emissiveIntensity: .55, emissiveMap: canvasTex(256, 256, g => { g.fillStyle = '#04220e'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#3fae66'; g.lineWidth = 3; for (const r of [34, 68, 102]) { g.beginPath(); g.arc(128, 128, r, 0, 7); g.stroke() } g.beginPath(); g.moveTo(128, 20); g.lineTo(128, 236); g.moveTo(20, 128); g.lineTo(236, 128); g.stroke(); g.fillStyle = '#eafff0'; g.beginPath(); g.arc(158, 84, 11, 0, 7); g.fill() }) }) };
+  const g = new THREE.Group, add = (q, m, x, y, z) => { const o = new THREE.Mesh(q, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; o.userData.own = 0; g.add(o); return o }; add(TRK.b, TRK.m, 0, .0225, 0); add(TRK.c, TRK.s, 0, .047, -.03); add(TRK.r, TRK.d, 0, .05, -.03); for (const x of [-.04, 0, .04]) add(TRK.k, TRK.d, x, .05, .07); add(TRK.a, TRK.d, .06, .075, -.09).rotation.x = -.5; return g;
+}
 /* your own hands: flashlight in the right, KII meter in the left */
 export function makeHands(c) {
   const g = handsG.clone(true), leds = []; g.traverse(o => { if (!o.isMesh) return; o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; const l = /^led(\d)/.exec(o.name); if (l) { o.material = new THREE.MeshBasicMaterial({ fog: false }); leds[+l[1]] = o; return } const n = o.material.name; o.material = soft(o.material); if (/sleeve/.test(n)) o.material.color.copy(tint(c)).multiplyScalar(5); if (/skin/.test(n)) { o.material.metalness = 0 } });
@@ -365,7 +370,7 @@ let MARKS; function marks(w, spots, kind) {
   for (let i = 0; i < 30; i++) { const X = R() * 34 + 1, Z = R() * 34 + 1, a = R() * 6.3, s = .5 + R() * 1, c = [8, 9, 10, 10][ri(0, 3)], ca = Math.cos(a) * s, sa = Math.sin(a) * s; quad(c, [X - ca + sa, .007, Z + sa + ca], [X + ca + sa, .007, Z - sa + ca], [X + ca - sa, .007, Z - sa - ca], [X - ca - sa, .007, Z + sa - ca], [0, 1, 0]) }
   const g = new THREE.BufferGeometry; g.setAttribute('position', new THREE.Float32BufferAttribute(G_.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(G_.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(G_.u, 2)); g.setIndex(G_.i); const m = new THREE.Mesh(g, MARKS); m.userData.own = 1; m.receiveShadow = true; w.root.add(m);
 }
-export const HALL = { plan: [3.16, 16.45], board: [3.16, 22.5], lounge: { x: 7, z: 21.9 }, dart: { x: 13.3, y: 1.726, z: 23.85 }, can: { x: 10.1, y: 1.03, z: 23.42 } };
+export const HALL = { help: [4.32, 23.86], plan: [3.16, 16.45], board: [3.16, 22.5], lounge: { x: 7, z: 21.9 }, dart: { x: 13.3, y: 1.726, z: 23.85 }, can: { x: 10.1, y: 1.03, z: 23.42 } };
 /* the station hall upstairs, where everybody meets before the lift goes down */
 function hall(w, put, solid, B_, hide, info) {
   const Z = mid(CR), P2 = Math.PI, L = (x, z, hid) => { put('fitting', x, z, 0, hid ? -9 : 3); put('tube', x, z, 0, hid ? -9 : 3); w.lamps.push({ x, z, on: true, ph: 0, bad: false }) }, at_ = (n, x, z, yaw = 0, y = 0) => { put(n, x, z, yaw, y); if (!y && REACH[n]) { const [a, b, h] = REACH[n], t = Math.abs(Math.sin(yaw)) > .7; solid(x, z, t ? b : a, t ? a : b, h) } return { x, z, yaw } }, own = (n, x, z, yaw, y = 0) => { const g = P(n); g.position.set(x, y, z); g.rotation.y = yaw; w.root.add(g); return { g, x, z } };
@@ -398,7 +403,7 @@ function hall(w, put, solid, B_, hide, info) {
     { const { x, y, z } = HALL.can; B_('panel').box(x, y / 2 - .02, z + .03, 1.7, y - .04, .5, SURF.panel[1]); B_('rail').box(x, y - .025, z, 1.8, .05, .62, .6); solid(x, z, 1.8, .62, y); const c = P('curtain'); c.position.set(x, -.02, 23.83); w.root.add(c); for (const q of [-1, 1]) B_('rail').box(x + q * .92, 1.2, 23.80, .07, 2.4, .1, .7) } }
   // the photographs you took hang over the sofa
   w.pin = list => list.forEach((c, i) => { const p = pic(480, 360, g => g.drawImage(c, 0, 0), HALL.lounge.x - .95 + i % 3 * .95, i < 3 ? 1.95 : 1.28, 23.868, P2, .84, .63, .3); p.m.rotation.z = ((i * 37) % 7 - 3) * .018 });
-  pic(1024, 700, (g, W_, H_) => { g.fillStyle = '#c9bb96'; g.fillRect(0, 0, W_, H_); g.fillStyle = '#1d3a33'; g.fillRect(0, 0, W_, 120); T_(g, 'Before you go down', W_ / 2, 84, 66, '#e2d5b4'); T_(g, '1. The ghost meter finds her things.|2. Burn what was hers. Sell the rest.|3. When the lights die, hide.|4. Under a bed or a desk she can find you.|    Hold your breath with Space.|5. Hold right mouse to burn her with light.|6. Leave together, in the lift.', 60, 200, 45, '#2a2118', 'left') }, 4.35, 1.95, 23.86, P2, 1.6, 1.094, .21);
+{ const b = pic(1600, 1000, g => { g.fillStyle = '#d8ca9f'; g.fillRect(0, 0, 1600, 1000) }, HALL.help[0], 1.98, HALL.help[1], P2, 2.16, 1.35, .3); w.help = f => b.draw(f) } sign('How it works', HALL.help[0], 2.82, HALL.help[1], P2, 1.05);
   const far = () => ({ x: -60, z: -60, fx: -60, fz: -60, yaw: 0, cell: [0, 0], g: new THREE.Group, bulb: { material: { color: new THREE.Color } } }); w.furn = far(); w.phone = far(); w.fuse = far();
 }
 /* what the job is each night: 0 burn her things, 1 photograph her writing, 2 the double locks, 3 wake the station */
@@ -585,6 +590,7 @@ export function build(seed, count, night = 1, need = 3, lobby = null, job = 0) {
   if (night === 6 && !lobby) { const k = ITEMS.length - 1, o = makeItem(k), q = cells.filter(c => Math.hypot(c[0] - cellOf(w.furn.x), c[1] - cellOf(w.furn.z)) > 5)[0] || cells[0]; o.visible = false; let px, pz, n = 0; do { px = mid(q[0]) + R() * 1.4 - .7; pz = mid(q[1]) + R() * 1.4 - .7; if (n === 20) { px = mid(q[0]) + .1; pz = mid(q[1]) } } while (![.2, .4, .6, .8, 1].every(t => free(mid(q[0]) + (px - mid(q[0])) * t, mid(q[1]) + (pz - mid(q[1])) * t, .62, .62)) && n++ < 21); o.position.set(px, 0, pz); w.root.add(o); w.items.push({ k, x: px, z: pz, o, yaw: R() * 6, cur: true, last: true }) }
   // tonight's letter, on the floor somewhere far from the lift
   if (!lobby) for (const q of [...cells].reverse()) { if (Math.hypot(q[0], q[1] - CR) < 4 || used.includes(q) || !free(mid(q[0]) + .3, mid(q[1]) - .2, .7, .7) || !free(mid(q[0]) + .1, mid(q[1]), .6, .6)) continue; const x = mid(q[0]) + .3, z = mid(q[1]) - .2, t = LET ??= canvasTex(256, 176, (g, W_, H_) => { g.fillStyle = '#e8dfc6'; g.fillRect(0, 0, W_, H_); g.strokeStyle = '#b8a884'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(W_ / 2, 104); g.lineTo(W_, 0); g.moveTo(0, H_); g.lineTo(98, 82); g.moveTo(W_, H_); g.lineTo(W_ - 98, 82); g.stroke(); g.strokeRect(2, 2, W_ - 4, H_ - 4); g.fillStyle = '#7c1f1a'; g.beginPath(); g.arc(W_ / 2, 100, 19, 0, 7); g.fill() }), g = new THREE.Mesh(PLANE, LETM ??= new THREE.MeshStandardMaterial({ map: t, roughness: .8, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .16 })); g.scale.set(.34, .234, 1); g.rotation.set(-Math.PI / 2, 0, R() * 6); g.position.set(x, .014, z); g.receiveShadow = true; w.root.add(g); w.letter = { g, x, z }; break }
+  w.radars = []; if (!lobby) for (const h of shuffle([['office', 'store'], ['locker', 'cloak'], ['wait', 'ward'], ['kitchen', 'nursery']]).slice(0, 3)) { const q = spotFor(h, false, 6); if (q) { q.g = tracker(); q.g.position.set(q.x, q.y, q.z); q.g.rotation.y = R() * 6; w.root.add(q.g); w.radars.push(q) } }
   if (!lobby) { const q = spotFor(['office', 'bedroom', 'nursery', 'ward', 'kitchen'], true, 9); if (q) { const g = P('gclock'); g.position.set(q.x, 0, q.z); g.rotation.y = R() * 6; w.root.add(g); w.big = { x: q.x, z: q.z, yaw: g.rotation.y, g } } }
   w.dummies = []; for (let i = 0; i < (lobby || night === 3 ? 0 : clamp(night - 1, 0, 2)); i++) { const c = cells[cells.length - 6 - i * 3]; w.dummies.push([c[0], c[1]]) }
   scene.add(w.root); R = Math.random; return w;
