@@ -1,13 +1,14 @@
 // Lost Property: loading, materials, lighting, post effects, characters and the map builder.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BONES, CLIPS } from './anim.js?v=74906a39';
+import { BONES, CLIPS } from './anim.js?v=8adcbbe3';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
+import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 export { THREE };
 export const $ = id => document.getElementById(id);
@@ -46,29 +47,50 @@ const gtao = new GTAOPass(scene, cam, 4, 4); gtao.updateGtaoMaterial({ radius: .
 const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .6, 1); { const f = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => f(Math.max(8, w >> 1), Math.max(8, h >> 1)) }
 const full = 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 // real light shafts: walks along each view ray and adds up the light scattered by dust in every flashlight cone
-export const vol = new ShaderPass({ uniforms: { tDiffuse: { value: null }, dep: { value: null }, ip: { value: new THREE.Matrix4 }, iv: { value: new THREE.Matrix4 }, eye: { value: V3() }, t: { value: 0 }, lp: { value: [0, 1, 2, 3].map(() => V3()) }, ld: { value: [0, 1, 2, 3].map(() => V3(0, 0, 1)) }, li: { value: [0, 0, 0, 0] }, lc: { value: [.88, .88, .88, .88] } }, defines: { ST: 12 }, vertexShader: full,
-  fragmentShader: `uniform sampler2D tDiffuse,dep;uniform mat4 ip,iv;uniform vec3 eye,lp[4],ld[4];uniform float t,li[4],lc[4];varying vec2 v;
+export const vol = new ShaderPass({ uniforms: { tDiffuse: { value: null }, dep: { value: null }, ip: { value: new THREE.Matrix4 }, iv: { value: new THREE.Matrix4 }, eye: { value: V3() }, t: { value: 0 }, lp: { value: [...Array(8)].map(() => V3()) }, ld: { value: [...Array(8)].map(() => V3(0, -1, 0)) }, li: { value: Array(8).fill(0) }, lc: { value: [.88, .88, .88, .88, .42, .42, .42, .42] } }, defines: { ST: 12, NL: 4 }, vertexShader: full,
+  fragmentShader: `uniform sampler2D tDiffuse,dep;uniform mat4 ip,iv;uniform vec3 eye,lp[NL],ld[NL];uniform float t,li[NL],lc[NL];varying vec2 v;
     float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
     float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
     void main(){vec4 c=texture2D(tDiffuse,v);float d=texture2D(dep,v).r;vec4 q=ip*vec4(v*2.-1.,d*2.-1.,1.);vec3 w=(iv*vec4(q.xyz/q.w,1.)).xyz;vec3 r=w-eye;float L=min(length(r),13.);r=normalize(r);float st=L/float(ST),j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233))+t*7.)*43758.5453),a=0.;
-      for(int i=0;i<ST;i++){vec3 p=eye+r*st*(float(i)+j);float q=0.;for(int k=0;k<4;k++){if(li[k]<=0.)continue;vec3 e=p-lp[k];float s=length(e)+.05;float m=smoothstep(lc[k],lc[k]+.09,dot(e/s,ld[k]));q+=li[k]*m/(1.+s*s*.55)*smoothstep(.5,2.2,s);}if(q>.002)a+=q*(.35+.95*n(p*1.1+vec3(t*.05,-t*.03,t*.04))*smoothstep(3.4,.2,p.y));}
+      for(int i=0;i<ST;i++){vec3 p=eye+r*st*(float(i)+j);float q=0.;for(int k=0;k<NL;k++){if(li[k]<=0.)continue;vec3 e=p-lp[k];float s=length(e)+.05;float m=smoothstep(lc[k],lc[k]+(k>3?.45:.09),dot(e/s,ld[k]));q+=li[k]*m/(1.+s*s*.55)*(k>3?smoothstep(.0,.5,s):smoothstep(.5,2.2,s));}if(q>.002)a+=q*(.35+.95*n(p*1.1+vec3(t*.05,-t*.03,t*.04))*smoothstep(3.4,.2,p.y));}
       c.rgb+=vec3(1.,.95,.85)*a*st*.0105;gl_FragColor=c;}` });
 export const film = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, fear: { value: 0 }, asp: { value: 1 } }, vertexShader: full,
   fragmentShader: `uniform sampler2D tDiffuse;uniform float t,fear,asp;varying vec2 v;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
     void main(){vec2 d=v-.5;float r=dot(d,d);vec2 u=.5+d*(1.-.045*(.25-r))+vec2(sin(v.y*40.+t*9.),cos(v.x*36.+t*8.))*.0016*fear;vec2 o=d*r*(.010+.03*fear);gl_FragColor=vec4(texture2D(tDiffuse,u+o).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-o).b,1.);
+    #ifdef FINE
+    {vec2 e=1./vec2(textureSize(tDiffuse,0));vec3 q0=texture2D(tDiffuse,u).rgb,q1=texture2D(tDiffuse,u+vec2(e.x,0.)).rgb,q2=texture2D(tDiffuse,u-vec2(e.x,0.)).rgb,q3=texture2D(tDiffuse,u+vec2(0.,e.y)).rgb,q4=texture2D(tDiffuse,u-vec2(0.,e.y)).rgb;gl_FragColor.rgb+=clamp((q0-(q1+q2+q3+q4)*.25)*.42,-.3*q0,.3*q0);}
+    #endif
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     vec3 c=gl_FragColor.rgb;
     float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.86-.4*fear);c*=mix(vec3(.93,1.,1.02),vec3(1.03,1.,.95),smoothstep(.05,.7,l));c=c*c*(3.-2.*c)*.35+c*.65;float g=h(gl_FragCoord.xy+fract(t)*vec2(311.,173.))+h(gl_FragCoord.xy*1.7+fract(t*1.3)*97.)-1.;c+=g*(.028+.03*fear)*(1.15-l);
     c*=1.-smoothstep(.1,.62,r)*(.72+.2*fear);gl_FragColor=vec4(c,1.);}` });
 { const f = gtao.setSize.bind(gtao); gtao.setSize = (w, h) => f(Math.max(4, Math.round(w * gfx.ao)), Math.max(4, Math.round(h * gfx.ao))) } // soft corner shadows need no fine picture
-for (const p of [rp, gtao, vol, bloom, film]) comp.addPass(p); // the last step also does the exposure and colour, one full picture less to draw
+/* Cinematic: light really bounces. Every point looks around itself in the picture, takes the colour and light of what it can see, and the answers of many frames are put together. */
+class Bounce extends Pass {
+  constructor() {
+    super(); const T = () => new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, depthBuffer: false }), U = () => ({ value: null }); this.a = T(); this.b = T(); this.c = T(); this.d = T(); this.f = 0; this.fresh = 1; this.pv = new THREE.Matrix4; this.q = new FullScreenQuad;
+    const V = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', H = 'uniform sampler2D dep,nor;uniform mat4 ip;varying vec2 v;vec3 P(vec2 u){vec4 q=ip*vec4(u*2.-1.,texture2D(dep,u).r*2.-1.,1.);return q.xyz/q.w;}vec3 Nn(vec2 u){return normalize(texture2D(nor,u).xyz*2.-1.);}';
+    this.gi = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { col: U(), dep: U(), nor: U(), old: U(), ip: { value: new THREE.Matrix4 }, iv: { value: new THREE.Matrix4 }, pv: { value: this.pv }, pj: { value: 1 }, asp: { value: 1 }, f: { value: 0 }, keep: { value: 0 } }, vertexShader: V, fragmentShader: H + `uniform sampler2D col,old;uniform mat4 iv,pv;uniform float pj,asp,f,keep;
+      void main(){vec3 p=P(v);if(p.z<-24.){gl_FragColor=vec4(0.,0.,0.,-p.z);return;}vec3 n=Nn(v),e=normalize(-p);float g=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*f,vec2(.06711056,.00583715)))),g2=fract(g*7.31+f*.618034);vec3 s=vec3(0.);float R=min(3.*pj/-p.z,.5);
+        for(int i=0;i<5;i++){float t=(float(i)+g)*1.2566371;vec2 d=vec2(cos(t)/asp,sin(t))*R;float top=-1.;for(int j=0;j<5;j++){float k=(float(j)+.25+g2*.75)/5.;vec2 u=v+d*k*k;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;vec3 w=P(u)-p;float l=length(w)+1e-4;w/=l;float el=dot(w,e)*(1.-smoothstep(2.2,3.6,l))-smoothstep(2.2,3.6,l);if(el>top){float c=max(dot(n,w),0.)*clamp(dot(Nn(u),-w)*1.6+.1,0.,1.);if(c>0.)s+=min(texture2D(col,u,1.).rgb,vec3(5.))*c*(el-top);top=el;}}}
+        s/=5.;vec4 w4=iv*vec4(p,1.),q=pv*w4;vec2 o=q.xy/q.w*.5+.5;vec4 h=texture2D(old,o);float k=keep*step(0.,o.x)*step(o.x,1.)*step(0.,o.y)*step(o.y,1.)*step(abs(h.a-q.w),.05*q.w+.03);gl_FragColor=vec4(mix(s,h.rgb,k*.93),-p.z);}` });
+    this.bl = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: U(), dep: U(), nor: U(), ip: { value: new THREE.Matrix4 }, px: { value: new THREE.Vector2 } }, vertexShader: V, fragmentShader: H + `uniform sampler2D t;uniform vec2 px;void main(){vec4 c=texture2D(t,v);vec3 n=Nn(v),s=c.rgb;float w=1.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){if(x==0&&y==0)continue;vec2 u=v+vec2(x,y)*px;vec4 q=texture2D(t,u);float k=exp(-abs(q.a-c.a)*14./(.3+c.a*.25))*pow(max(dot(n,Nn(u)),0.),12.)*exp(-float(x*x+y*y)*.22);s+=q.rgb*k;w+=k;}gl_FragColor=vec4(s/w,c.a);}` });
+    this.mx = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { col: U(), t: U(), k: { value: 4.6 } }, vertexShader: V, fragmentShader: 'uniform sampler2D col,t;uniform float k;varying vec2 v;void main(){vec4 c=texture2D(col,v);vec3 g=texture2D(t,v).rgb;vec3 al=(c.rgb+.004)/(max(max(c.r,c.g),c.b)+.012);gl_FragColor=vec4(c.rgb+g*al*k,1.);}' });
+  }
+  setSize(w, h) { const a = Math.max(8, w >> 1), b = Math.max(8, h >> 1); for (const t of [this.a, this.b, this.c, this.d]) t.setSize(this.enabled ? a : 8, this.enabled ? b : 8); this.w = w; this.h = h; this.fresh = 1 }
+  go(r, m, t) { this.q.material = m; r.setRenderTarget(t); this.q.render(r) }
+  render(r, w, i) { const g = this.gi.uniforms, b = this.bl.uniforms, n = gtao.normalRenderTarget.texture; g.col.value = i.texture; g.dep.value = b.dep.value = deepG; g.nor.value = b.nor.value = n; g.old.value = this.b.texture; g.ip.value.copy(cam.projectionMatrixInverse); b.ip.value.copy(cam.projectionMatrixInverse); g.iv.value.copy(cam.matrixWorld); g.pj.value = cam.projectionMatrix.elements[5] * .5; g.asp.value = cam.aspect; g.f.value = this.f++ % 64; g.keep.value = this.fresh ? 0 : 1; this.fresh = 0;
+    this.go(r, this.gi, this.a); this.pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); b.t.value = this.a.texture; b.px.value.set(1.5 / this.a.width, 1.5 / this.a.height); this.go(r, this.bl, this.c); b.t.value = this.c.texture; b.px.value.set(4.5 / this.a.width, 4.5 / this.a.height); this.go(r, this.bl, this.d); [this.a, this.b] = [this.b, this.a]; this.mx.uniforms.col.value = i.texture; this.mx.uniforms.t.value = this.d.texture; this.go(r, this.mx, this.renderToScreen ? null : w) }
+}
+export const gi = new Bounce; gi.enabled = false;
+for (const p of [rp, gtao, gi, vol, bloom, film]) comp.addPass(p); // the last step also does the exposure and colour, one full picture less to draw
 const deepG = gtao.depthTexture ?? gtao.normalRenderTarget?.depthTexture; for (const t of [comp.renderTarget1, comp.renderTarget2]) t.depthTexture = new THREE.DepthTexture(4, 4);
 { const f = vol.render.bind(vol); vol.render = (r, w, q, ...z) => { vol.uniforms.dep.value = gtao.enabled ? deepG : q.depthTexture; f(r, w, q, ...z) } } // without the shadow pass the picture's own depth will do
-const CAP = [900, 1600, 1760, 2400, 3840]; // widest picture drawn at each level; the browser scales it up
+const CAP = [900, 1600, 1760, 2400, 3840, 3840]; // widest picture drawn at each level; the browser scales it up
 export const gpu = (() => { try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)) } catch { return '' } })();
 export function size() { const q = Math.min(devicePixelRatio, CAP[gfx.level] / innerWidth) * gfx.ratio; renderer.setPixelRatio(q); renderer.setSize(innerWidth, innerHeight, false); comp.setPixelRatio(q); comp.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); film.uniforms.asp.value = cam.aspect }
-export function setGfx(l) { l = clamp(Math.round(l), 0, 4); gfx.level = l; gfx.ao = l > 3 ? 1 : .5; { const st = l > 3 ? 26 : 12; if (vol.material.defines.ST !== st) { vol.material.defines.ST = st; vol.material.needsUpdate = true } } wetFloors(l > 3); gfx.ratio = 1; gtao.enabled = l > 1; vol.on = l > 0; bloom.enabled = l > 0; const ms = l > 1 ? gfx.ms : l ? 2 : 0; for (const t of [comp.renderTarget1, comp.renderTarget2]) if (t.samples !== ms) { t.samples = ms; t.dispose() } const sm = [512, 1024, 1024, 2048, 4096][l], pm = l > 3 ? 1024 : 512; for (const p of pool) if (p.shadow.mapSize.x !== pm) { p.shadow.mapSize.set(pm, pm); p.shadow.map?.dispose(); p.shadow.map = null; p.shadow.needsUpdate = true } if (torch.shadow.mapSize.x !== sm) { torch.shadow.mapSize.set(sm, sm); torch.shadow.map?.dispose(); torch.shadow.map = null } pool.forEach((p, i) => { p.castShadow = l > 0; p.visible = l > 0 || i < 1 }); torch.shadow.autoUpdate = l > 1; torch.shadow.needsUpdate = true; bounce.visible = l > 0; size() }
+export function setGfx(l) { l = clamp(Math.round(l), 0, 5); gfx.level = l; const top = l > 4; gi.enabled = top; { const nl = top ? 8 : 4; if (vol.material.defines.NL !== nl) { vol.material.defines.NL = nl; vol.material.needsUpdate = true } if (!!film.material.defines.FINE !== top) { top ? film.material.defines.FINE = 1 : delete film.material.defines.FINE; film.material.needsUpdate = true } } fineWalls(top); gfx.ao = top ? .6 : l > 3 ? 1 : .5; { const st = top ? 18 : l > 3 ? 26 : 12; if (vol.material.defines.ST !== st) { vol.material.defines.ST = st; vol.material.needsUpdate = true } } wetFloors(l > 3); gfx.ratio = 1; gtao.enabled = l > 1; vol.on = l > 0; bloom.enabled = l > 0; const ms = l > 1 ? gfx.ms : l ? 2 : 0; for (const t of [comp.renderTarget1, comp.renderTarget2]) if (t.samples !== ms) { t.samples = ms; t.dispose() } const sm = [512, 1024, 1024, 2048, 4096, 4096][l], pm = top ? 2048 : l > 3 ? 1024 : 512; for (const p of pool) if (p.shadow.mapSize.x !== pm) { p.shadow.mapSize.set(pm, pm); p.shadow.map?.dispose(); p.shadow.map = null; p.shadow.needsUpdate = true } if (torch.shadow.mapSize.x !== sm) { torch.shadow.mapSize.set(sm, sm); torch.shadow.map?.dispose(); torch.shadow.map = null } pool.forEach((p, i) => { p.castShadow = l > 0; p.visible = l > 0 || i < 1 }); torch.shadow.autoUpdate = l > 1; torch.shadow.needsUpdate = true; bounce.visible = l > 0; size() }
 /* only draw props that are near and roughly in view: the whole basement is far too much to draw every frame */
 const cq = new THREE.Vector3; let cullT = 0; const seen = new Uint8Array(144);
 function look(w, cx, cz) { // walk along rays over the floor plan and note every cell they cross; doors count as open
@@ -99,15 +121,32 @@ function wetFloors(on) { if (on === !!refT) return; if (on) { refT = new THREE.W
 function mirror() { if (!refT || !W?.floors || cam.position.y < .05) return; const v = renderer.getDrawingBufferSize(new THREE.Vector2), a = Math.max(8, v.x >> 1), b = Math.max(8, v.y >> 1); if (refT.width !== a || refT.height !== b) refT.setSize(a, b);
   const p = cam.position, r = cam.rotation, sh = renderer.shadowMap.autoUpdate, old = renderer.getRenderTarget(), vis = W.floors.map(f => f.visible); refCam.position.set(p.x, -p.y, p.z); refCam.rotation.set(-r.x, r.y, -r.z); refCam.projectionMatrix.copy(cam.projectionMatrix); refCam.projectionMatrixInverse.copy(cam.projectionMatrixInverse); refCam.updateMatrixWorld(); REF.uM.value.copy(BIAS).multiply(refCam.projectionMatrix).multiply(refCam.matrixWorldInverse);
   for (const f of W.floors) f.visible = false; const cv = cam.children.map(c => c.isLight || !c.visible ? null : (c.visible = false, c)); renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(refT); renderer.clear(); renderer.render(scene, refCam); renderer.setRenderTarget(old); renderer.shadowMap.autoUpdate = sh; W.floors.forEach((f, i) => { f.visible = vis[i] }); for (const c of cv) if (c) c.visible = true }
+/* Cinematic: the scans in four times the detail, and the walls and floors get real depth: cracks, joints and loose plaster go into the wall when you look along it */
+const HD = {}, FINE = [], DEEP = { cwall: .013, ptile: .008, panel: .016, pbrick: .012, brickp: .016, wallp: .005, check: .003, parq: .003, boards: .005, cfloor: .005, cfloor2: .003, dtile: .005, cslab: .005, ceil: .005 }; let fineOn = false;
+const hd = k => HD[k] ??= Promise.all(['c', 'n', 'h'].map((q, i) => new Promise((ok, no) => new THREE.TextureLoader().load(file(`hd/${k}_${q}.jpg`), t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 16; if (!i) t.colorSpace = THREE.SRGBColorSpace; ok(t) }, undefined, no)))).catch(() => { delete HD[k]; return null });
+function fineWalls(on) { if (on === fineOn) return; fineOn = on; for (const m of FINE) { const u = m.userData; if (!on) { if (u.std) { m.map = u.std[0]; m.normalMap = u.std[1]; delete m.defines.HDS; m.needsUpdate = true; u.std = null } continue } hd(u.k).then(t => { if (!t || !fineOn || u.std) return; u.std = [m.map, m.normalMap]; m.map = t[0]; m.normalMap = t[1]; u.h.value = t[2]; (m.defines ??= {}).HDS = 1; m.needsUpdate = true }) } }
+const fine = (m, k) => { if (DEEP[k]) { m.userData.k = k; m.userData.h = { value: null }; FINE.push(m) } return m };
+const POM = `#ifdef HDS
+      vec2 pUv=vMapUv;float pH=1.;{float hd=hS*(1.-smoothstep(4.5,8.5,length(vViewPosition)));if(hd>1e-5){mat3 T=getTangentFrame(-vViewPosition,normalize(vNormal),vMapUv);vec3 e=normalize(vViewPosition);vec3 vt=vec3(dot(e,T[0]),dot(e,T[1]),dot(e,T[2]));vec2 gx=dFdx(vMapUv),gy=dFdy(vMapUv);float N=mix(18.,7.,clamp(vt.z,0.,1.)),st=1./N,y=1.,pr=1.;vec2 dl=-vt.xy/max(vt.z,.22)*hd*st;float q=textureGrad(hM,pUv,gx,gy).r,pq=q;
+      for(int i=0;i<19;i++){if(q>=y||y<=0.)break;pq=q;pr=y;y-=st;pUv+=dl;q=textureGrad(hM,pUv,gx,gy).r;}float a0=q-y,b0=pr-pq,k0=a0+b0>1e-5?clamp(a0/(a0+b0),0.,1.):0.;pUv-=dl*k0;pH=mix(q,pq,k0);}}
+      #define vMapUv pUv
+      #define vNormalMapUv pUv
+      #define vRoughnessMapUv pUv
+      #define vAoMapUv pUv
+      #endif
+      #include <map_fragment>
+      #ifdef HDS
+      diffuseColor.rgb*=.66+.4*smoothstep(0.,.6,pH);
+      #endif`;
 function weather(m, kind) { if (kind !== 'wall') FLOORS.push(m); const wood = kind === 'wood'; if (wood) kind = 'floor';
-  m.onBeforeCompile = s => { s.uniforms.mac = { value: macro }; if (kind === 'floor') Object.assign(s.uniforms, REF);
+  m.onBeforeCompile = s => { s.uniforms.mac = { value: macro }; if (m.userData.h) { s.uniforms.hM = m.userData.h; s.uniforms.hS = { value: DEEP[m.userData.k] } } if (kind === 'floor') Object.assign(s.uniforms, REF);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwP=(modelMatrix*vec4(position,1.)).xyz;');
     if (kind === 'floor') s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n#ifdef WREF\nuniform sampler2D uR;uniform mat4 uM;\n#endif').replace('#include <opaque_fragment>', `#ifdef WREF
       { float pv=mA.g*.8+mB.g*.35,rk=smoothstep(${wood ? '.55,.62' : '.30,.36'},pv);${wood ? '' : 'rk=max(rk,smoothstep(.30,.42,texture2D(mac,wP.zx*.105+.62).g));'}vec4 rp=uM*vec4(wP,1.);vec3 rn=inverseTransformDirection(normal,viewMatrix);vec2 ru=rp.xy/rp.w+rn.xz*mix(.05,.01,rk);float rv=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.);vec3 rc=textureLod(uR,ru,mix(3.2,0.,rk)).rgb;outgoingLight=outgoingLight*mix(.9,.42,rk)+rc*(mix(.12,.62,rk)+1.1*rv*rv*rv*mix(.45,1.,rk)); }
       #endif
       #include <opaque_fragment>`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 wP;uniform sampler2D mac;float wet;')
-      .replace('#include <map_fragment>', `#include <map_fragment>
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 wP;uniform sampler2D mac;float wet;\n#ifdef HDS\nuniform sampler2D hM;uniform float hS;\n#endif')
+      .replace('#include <map_fragment>', `${POM}
         ${kind === 'floor' ? 'vec3 mA=texture2D(mac,wP.xz*.071).rgb,mB=texture2D(mac,wP.zx*.23+.3).rgb;wet=smoothstep(.45,.75,mA.g*.8+mB.g*.35);diffuseColor.rgb*=(.55+.75*mA.r)*(.8+.35*mB.r)*mix(1.,.38,wet);' + (wood ? 'wet*=.45;' : '') : `vec2 wu=vec2(wP.x+wP.z,wP.y);vec3 mA=texture2D(mac,wu*vec2(.083,.12)).rgb,mB=texture2D(mac,vec2(wu.x*.31,wP.y*.17+.4)).rgb;wet=mB.b*smoothstep(.3,.8,mA.g)*.7;float lo=1.-smoothstep(0.,.55,wP.y+mB.r*.25);diffuseColor.rgb*=(.78+.55*mA.r)*(1.-.35*mB.b*mA.r)*mix(1.,.42,lo)*mix(1.,.6,wet)*mix(1.,.72,smoothstep(2.5,3.02,wP.y+mA.r*.3));`}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,' + (kind === 'floor' ? '.16' : '.5') + ',wet);roughnessFactor=max(roughnessFactor,' + (kind === 'floor' ? '.16' : '.55') + ');')
       .replace('#include <lights_fragment_end>', DULL(kind === 'floor' ? '.4' : '.16'))
@@ -126,11 +165,11 @@ const M = {
 for (const k of ['steel', 'rust', 'wood', 'leather', 'card', 'concrete', 'cloth', 'wool', 'black', 'china', 'glass', 'rail']) dull(M[k], .35); M.steelw = M.steel;
 /* Scanned surfaces from Poly Haven. Every kind of room has its own: lower wall, upper wall, height of the join, floor, ceiling, trim. */
 const SURF = { ptile: ['wall', .8, .92], brickp: ['wall', .5, .8], redp: ['wall', .55, .75], bluep: ['wall', .5, .62], panel: ['wall', .62, 1.5], wallp: ['wall', .5, 1.05], pbrick: ['wall', .55, .55], cwall: ['wall', .5, .5], cslab: ['wall', .4, .95], ceil: ['wall', .6, .8], check: ['floor', .5, .95], parq: ['wood', .5, .75], boards: ['wood', .5, 1.6], cfloor: ['floor', .45, 1.25], cfloor2: ['floor', .45, 1.15], dtile: ['floor', .5, 1.5] };
-for (const k in SURF) { const q = weather(pbr('w_' + k, { metalness: 0, metalnessMap: null }), SURF[k][0]); q.color.setScalar(SURF[k][2]); M[k] = q }
+for (const k in SURF) { const q = weather(fine(pbr('w_' + k, { metalness: 0, metalnessMap: null }), k), SURF[k][0]); q.color.setScalar(SURF[k][2]); M[k] = q }
 /* the colour of each room: on its walls, its doors, the plates above them and the floor plan */
 export const KCOL = { kitchen: '#d8a52c', ward: '#4fae9f', nursery: '#e2899f', bedroom: '#a8323f', office: '#6b8f4a', wait: '#3f74ad', store: '#94744c', cloak: '#8d5da6', locker: '#8fa0a8', furnace: '#e0601f', hall: '#b7a640', corr: '#8c8468', lobby: '#a08050' };
 { // painted versions of the scanned walls: [new name, scan, red, green, blue, how strongly the scan's own colour is kept]
-  const hue = (n, k, r, g, b, q = 1) => { const m = weather(pbr('w_' + k, { metalness: 0, metalnessMap: null }), SURF[k][0]); m.color.setRGB(r, g, b).multiplyScalar(SURF[k][2] * q); M[n] = m; SURF[n] = SURF[k] };
+  const hue = (n, k, r, g, b, q = 1) => { const m = weather(fine(pbr('w_' + k, { metalness: 0, metalnessMap: null }), k), SURF[k][0]); m.color.setRGB(r, g, b).multiplyScalar(SURF[k][2] * q); M[n] = m; SURF[n] = SURF[k] };
   hue('k_tile', 'ptile', 1.12, .80, .30); hue('k_wall', 'cwall', 1.18, 1.0, .66, 1.1); hue('w_tile', 'ptile', .42, .92, .84); hue('w_wall', 'cwall', .86, 1.08, 1.02, 1.15); hue('n_wall', 'cwall', 1.35, .66, .74, 1.1); hue('n_pan', 'panel', 1.5, 1.35, 1.25, 1.1); hue('b_wall', 'wallp', .92, .22, .24); hue('b_pan', 'panel', .55, .42, .38); hue('o_wall', 'wallp', .46, .72, .34); hue('q_wall', 'cwall', .38, .62, 1.05, 1.1); hue('c_wall', 'wallp', .72, .42, .92); hue('l_wall', 'cwall', .62, .74, .82, 1.1); hue('h_low', 'cwall', .95, .82, .22, 1.05); hue('f_wall', 'brickp', .55, .42, .36, .8);
 }
 const LOOK = { corr: ['ptile', 'cwall', 1.6, 'check', 'cslab', 1], hall: ['h_low', 'pbrick', 1.25, 'cfloor', 'cslab', 0], wait: ['panel', 'q_wall', 1.05, 'dtile', 'ceil', 1], office: ['o_wall', 'o_wall', 0, 'parq', 'ceil', 1], cloak: ['panel', 'c_wall', 1.3, 'boards', 'ceil', 1], store: ['pbrick', 'cwall', 2.2, 'cfloor', 'cslab', 0], locker: ['ptile', 'l_wall', 2.1, 'dtile', 'cslab', 0], furnace: ['f_wall', 'f_wall', 0, 'cfloor2', 'cslab', 0], ward: ['w_tile', 'w_wall', 1.5, 'dtile', 'ceil', 1], kitchen: ['k_tile', 'k_wall', 1.6, 'check', 'ceil', 1], nursery: ['n_pan', 'n_wall', .95, 'boards', 'ceil', 1], bedroom: ['b_pan', 'b_wall', .95, 'parq', 'ceil', 1], lobby: ['panel', 'wallp', 1.15, 'parq', 'ceil', 1] };
