@@ -1,7 +1,7 @@
 // Lost Property: loading, materials, lighting, post effects, characters and the map builder.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BONES, CLIPS } from './anim.js?v=43358bf7';
+import { BONES, CLIPS } from './anim.js?v=87a770f4';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -38,6 +38,7 @@ export const fireLight = new THREE.PointLight(0xff7a2a, 0, 8, 1.6); scene.add(fi
 { const s = new THREE.Scene(); s.background = new THREE.Color(.02, .022, .024); const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 3.2, 3) }); for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(2.4, .1, .3), m); b.position.set((i - 2) * 3.2, 3, i % 2 * 5 - 2.5); s.add(b) } const p = new THREE.PMREMGenerator(renderer); scene.environment = p.fromScene(s, .03).texture; scene.environmentIntensity = .16 }
 
 /* ---------- post effects ---------- */
+export const gfx = { level: 1, ratio: 1, ao: .5, ms: 4 };
 const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })), rp = new RenderPass(scene, cam);
 const gtao = new GTAOPass(scene, cam, 4, 4); gtao.updateGtaoMaterial({ radius: .42, distanceExponent: 1.4, thickness: 1.2, scale: 1.25, samples: 12, distanceFallOff: 1 }); gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
 { const f = gtao._overrideVisibility.bind(gtao); gtao._overrideVisibility = () => { f(); scene.traverse(o => { if (o.visible && (o.isSprite || o.material?.transparent)) { o.visible = false; gtao._visibilityCache.push(o) } }) } } // name tags and glass must not darken what is behind them
@@ -59,13 +60,14 @@ export const film = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: {
     vec3 c=gl_FragColor.rgb;
     float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.86-.4*fear);c*=mix(vec3(.93,1.,1.02),vec3(1.03,1.,.95),smoothstep(.05,.7,l));c=c*c*(3.-2.*c)*.35+c*.65;float g=h(gl_FragCoord.xy+fract(t)*vec2(311.,173.))+h(gl_FragCoord.xy*1.7+fract(t*1.3)*97.)-1.;c+=g*(.028+.03*fear)*(1.15-l);
     c*=1.-smoothstep(.1,.62,r)*(.72+.2*fear);gl_FragColor=vec4(c,1.);}` });
+{ const f = gtao.setSize.bind(gtao); gtao.setSize = (w, h) => f(Math.max(4, Math.round(w * gfx.ao)), Math.max(4, Math.round(h * gfx.ao))) } // soft corner shadows need no fine picture
 for (const p of [rp, gtao, vol, bloom, film]) comp.addPass(p); // the last step also does the exposure and colour, one full picture less to draw
 const deepG = gtao.depthTexture ?? gtao.normalRenderTarget?.depthTexture; for (const t of [comp.renderTarget1, comp.renderTarget2]) t.depthTexture = new THREE.DepthTexture(4, 4);
 { const f = vol.render.bind(vol); vol.render = (r, w, q, ...z) => { vol.uniforms.dep.value = gtao.enabled ? deepG : q.depthTexture; f(r, w, q, ...z) } } // without the shadow pass the picture's own depth will do
-export const gfx = { level: 1, ratio: 1 }; const CAP = [900, 1600, 1760, 2400]; // widest picture drawn at each level; the browser scales it up
+const CAP = [900, 1600, 1760, 2400]; // widest picture drawn at each level; the browser scales it up
 export const gpu = (() => { try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)) } catch { return '' } })();
 export function size() { const q = Math.min(devicePixelRatio, CAP[gfx.level] / innerWidth) * gfx.ratio; renderer.setPixelRatio(q); renderer.setSize(innerWidth, innerHeight, false); comp.setPixelRatio(q); comp.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); film.uniforms.asp.value = cam.aspect }
-export function setGfx(l) { l = clamp(Math.round(l), 0, 3); gfx.level = l; gfx.ratio = 1; gtao.enabled = l > 1; vol.on = l > 0; bloom.enabled = l > 0; const ms = l > 1 ? 4 : l ? 2 : 0; for (const t of [comp.renderTarget1, comp.renderTarget2]) if (t.samples !== ms) { t.samples = ms; t.dispose() } const sm = [512, 1024, 1024, 2048][l]; if (torch.shadow.mapSize.x !== sm) { torch.shadow.mapSize.set(sm, sm); torch.shadow.map?.dispose(); torch.shadow.map = null } pool.forEach((p, i) => { p.castShadow = l > 0; p.visible = l > 0 || i < 1 }); torch.shadow.autoUpdate = l > 1; torch.shadow.needsUpdate = true; bounce.visible = l > 0; size() }
+export function setGfx(l) { l = clamp(Math.round(l), 0, 3); gfx.level = l; gfx.ratio = 1; gtao.enabled = l > 1; vol.on = l > 0; bloom.enabled = l > 0; const ms = l > 1 ? gfx.ms : l ? 2 : 0; for (const t of [comp.renderTarget1, comp.renderTarget2]) if (t.samples !== ms) { t.samples = ms; t.dispose() } const sm = [512, 1024, 1024, 2048][l]; if (torch.shadow.mapSize.x !== sm) { torch.shadow.mapSize.set(sm, sm); torch.shadow.map?.dispose(); torch.shadow.map = null } pool.forEach((p, i) => { p.castShadow = l > 0; p.visible = l > 0 || i < 1 }); torch.shadow.autoUpdate = l > 1; torch.shadow.needsUpdate = true; bounce.visible = l > 0; size() }
 /* only draw props that are near and roughly in view: the whole basement is far too much to draw every frame */
 const cq = new THREE.Vector3; let cullT = 0; const seen = new Uint8Array(144);
 function look(w, cx, cz) { // walk along rays over the floor plan and note every cell they cross; doors count as open
@@ -76,7 +78,10 @@ function look(w, cx, cz) { // walk along rays over the floor plan and note every
 }
 const inSight = (x, z) => seen[cellOf(x - .45) + cellOf(z - .45) * N] || seen[cellOf(x + .45) + cellOf(z + .45) * N] || seen[cellOf(x - .45) + cellOf(z + .45) * N] || seen[cellOf(x + .45) + cellOf(z - .45) * N];
 export function cull(force) { const w = W; if (!w?.insts || (!force && cullT++ % 2)) return; cam.getWorldDirection(cq); const cx = cam.position.x, cz = cam.position.z, far = gfx.level > 1 ? 20 : 16; if (!w.lobby) look(w, cx, cz); for (const s of w.insts) { const near_ = s.near; let n = 0; for (let i = 0; i < s.m.length; i++) { const p = s.p[i], dx = p[0] - cx, dz = p[1] - cz, d = dx * dx + dz * dz; if ((d < 30 || (d < far * far && (dx * cq.x + dz * cq.z) > Math.sqrt(d) * .28 - 1.6) || (d < 1100 && dx * cq.x + dz * cq.z > 0 && Math.abs(dx * cq.z - dz * cq.x) < 2.6)) && (w.lobby || inSight(p[0], p[1]))) near_[n++] = i } if (n === s.n && !force) { let same = true; for (let i = 0; i < n; i++) if (s.last[i] !== near_[i]) { same = false; break } if (same) continue } s.n = n; for (let i = 0; i < n; i++) s.last[i] = near_[i]; for (const q of s.q) { for (let i = 0; i < n; i++) q.setMatrixAt(i, s.m[near_[i]]); q.count = n; q.instanceMatrix.needsUpdate = true } } }
-let halfN = 0; export function render(t) { if (gfx.level < 2 && ++halfN % 2) torch.shadow.needsUpdate = true; const u = vol.uniforms; vol.enabled = !!vol.on && u.li.value.some(v => v > .01); cam.updateMatrixWorld(); u.ip.value.copy(cam.projectionMatrixInverse); u.iv.value.copy(cam.matrixWorld); u.eye.value.copy(cam.position); u.t.value = film.uniforms.t.value = t % 100; comp.render() }
+let halfN = 0; /* never hand the graphics card more than it has finished: frames that pile up come back as a long freeze */
+const fence = []; export function busy() { const g = renderer.getContext(); for (let i = fence.length - 1; i >= 0; i--) { const s = g.clientWaitSync(fence[i][0], 0, 0); if (s !== g.TIMEOUT_EXPIRED || performance.now() - fence[i][1] > 1000) { g.deleteSync(fence[i][0]); fence.splice(i, 1) } } return fence.length > 1 }
+export function sent() { const g = renderer.getContext(), s = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); if (s) fence.push([s, performance.now()]); g.flush() }
+export function render(t) { if (gfx.level < 2 && ++halfN % 2) torch.shadow.needsUpdate = true; const u = vol.uniforms; vol.enabled = !!vol.on && u.li.value.some(v => v > .01); cam.updateMatrixWorld(); u.ip.value.copy(cam.projectionMatrixInverse); u.iv.value.copy(cam.matrixWorld); u.eye.value.copy(cam.position); u.t.value = film.uniforms.t.value = t % 100; comp.render() }
 
 /* ---------- loading ---------- */
 const mgr = new THREE.LoadingManager, TL = new THREE.TextureLoader(mgr), GL = new GLTFLoader(mgr).register(p => { p.textureLoader = new THREE.TextureLoader(mgr); return { name: 'plain_images' } }); let onLoad = () => {}; mgr.onProgress = (u, a, b) => onLoad(a, b);
