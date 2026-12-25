@@ -1,8 +1,8 @@
 // Lost Property: rules, monsters, online play, sound and screens.
 // One player (the host) runs the monsters and the loot. Everyone else sends where they are and what they press.
 // Playing alone is the same code with nobody else connected.
-import * as A3 from './art.js?v=3517b655';
-import * as ED from './edith.js?v=3517b655';
+import * as A3 from './art.js?v=ae9fe74b';
+import * as ED from './edith.js?v=ae9fe74b';
 const { THREE, $, clamp, seeded, scene, cam, torch, near, bounce, pool, fireLight, ITEMS, makeItem, N, S, CR, mid, cellOf, edge, DX, DY, open, build, film, vol, gfx, COLORS } = A3;
 let HZ = 60; { const g = []; let p = 0; const f = t => { if (p) g.push(t - p); p = t; if (g.length < 90 && !window.lostProperty) requestAnimationFrame(f); else { g.sort((a, b) => a - b); if (g.length > 20) HZ = clamp(1000 / g[g.length * .3 | 0], 50, 300) } }; requestAnimationFrame(f) }
 $('load').textContent = 'Loading'; await A3.load((a, b) => { if ($('bar').parentElement.hidden || window.LPfail) return; $('play').textContent = a < b ? `Loading ${Math.round(a / b * 100)}%` : 'Almost ready'; $('load').textContent = 'The first visit takes about a minute'; $('bar').style.width = a / b * 100 + '%' }); A3.icons(); $('bar').parentElement.hidden = true;
@@ -521,7 +521,7 @@ async function connect(host, code) {
   try {
     const api = await Promise.race([roomReady, new Promise(r => setTimeout(r, 15000, null))]); let room, mine; if (!api && !FREE) throw 0;
     if (api) { room = await api.join('lp-' + code); for (let i = 0; i < 60 && !(mine = room.peers().find(p => p.sameTab)); i++) await new Promise(r => setTimeout(r, 100)); if (!mine) throw 0 }
-    else { const N_ = await import('./net.js?v=3517b655'); for (let i = 0; !room; i++) try { room = await N_.join(code, host) } catch (e) { if (e.message === 'taken' && i < 5) { code = makeCode(); continue } if (['path', 'server'].includes(e.message) && i < 1) { $('nets').textContent = 'Still trying. Do not refresh'; continue } throw e } mine = { peer: room.me } }
+    else { const N_ = await import('./net.js?v=ae9fe74b'); for (let i = 0; !room; i++) try { room = await N_.join(code, host) } catch (e) { if (e.message === 'taken' && i < 5) { code = makeCode(); continue } if (['path', 'server'].includes(e.message) && i < 1) { $('nets').textContent = 'Still trying. Do not refresh'; continue } throw e } mine = { peer: room.me } }
     myId = mine.peer; net = { room, host, code, q: [], seq: 0, done: new Map, hostId: host ? myId : null, wait: 0, since: Date.now(), last: 0 }; pl.clear(); G = null; me = newMe(); pl.set(myId, me); store.set('name', me.name);
     if (room.link) { room.onvoice = hearFriend; if (mic) room.voice(mic) } $('inv').hidden = !room.link;
     for (const l of friendsLights) scene.add(l); mode = 'lobby'; show('lobby'); $('code').textContent = code.toUpperCase(); $('nets').textContent = ''; lobby(); if (host) gather(); send(true); if (room.link) setTimeout(() => { if (net?.room === room && room.through === 'relay') say('Your network blocks direct play, so you came in the long way round. Voice chat may not work for you.', 9) }, 12000);

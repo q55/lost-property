@@ -1,5 +1,5 @@
 // Talking to Edith. Her real mind is a small server (see server/). When nobody answers there, an older, simpler Edith does.
-export const MIND = window.LP_MIND ?? ''; // the address of the server
+export const MIND = window.LP_MIND ?? (window.claude ? '' : 'https://edith.q55-lost-property.workers.dev'); // the address of the server
 export const mind = { down: 0, ok: 0 };
 const one = l => l[Math.floor(Math.random() * l.length)];
 
