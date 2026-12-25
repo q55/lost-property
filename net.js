@@ -21,8 +21,8 @@ function relay(url, hear, onmsg) {
 const good = m => m && typeof m === 'object' && !Array.isArray(m);
 export async function join(code, host) {
   const hostId = PRE + code, all = new Map, conns = new Map, calls = new Map, far = new Map, relays = []; let peer = null, me, mic = null, n = 0, gone = false, tick = 0;
-  try { peer = await open(await lib(), host ? hostId : null) } catch (e) { if (host || e.message === 'lib' && !RELAY.length) throw e } // a guest can still come in through the relay
-  me = peer?.id || 'g-' + Math.random().toString(36).slice(2, 12); all.set(me, { peer: me, sameTab: true, presence: {} });
+  try { peer = await open(await lib(), host ? hostId : null) } catch (e) { if (e.message === 'taken' || !RELAY.length) throw e } // without the meeting server everybody can still play through the relay
+  me = peer?.id || (host ? hostId : '') || 'g-' + Math.random().toString(36).slice(2, 12); all.set(me, { peer: me, sameTab: true, presence: {} });
   const put = (id, m) => { const q = all.get(id); q ? q.presence = m : all.set(id, { peer: id, sameTab: false, presence: m }) };
   const hush = id => { const c = calls.get(id); calls.delete(id); try { c?.close() } catch {} };
   const lost = id => { conns.delete(id); far.delete(id); if (host) all.delete(id); else if (!conns.size && !far.size) for (const k of [...all.keys()]) if (k !== me) all.delete(k); hush(id); room.onvoice?.(id, null) };
@@ -48,16 +48,18 @@ export async function join(code, host) {
     c.on('close', end); c.on('error', () => {}); c.on('iceStateChanged', s => { if (s === 'failed' || s === 'closed') end() }); c.on('data', d => take(c.peer, d, via)) };
   const farWatch = () => { const h = new Map; const t = setInterval(() => { if (gone) return clearInterval(t); for (const [id, v] of h) if (Date.now() - v.heard > 9000) { h.delete(id); if (far.has(id)) lost(id) } }, 1000); return id => { if (!h.has(id)) h.set(id, { heard: Date.now() }); return h.get(id) } };
   if (host) {
-    peer.on('connection', c => c.on('open', () => wire(c)));
+    peer?.on('connection', c => c.on('open', () => wire(c)));
     const via = farWatch(); for (const u of RELAY) { const r = relay(u, hostId + '/h', d => { if (!d || typeof d.i !== 'string' || d.i.length > 60 || d.i === me || conns.has(d.i)) return; if (d.bye) return far.has(d.i) && lost(d.i); if (!far.has(d.i)) { if (all.size > 5) return; far.set(d.i, r) } if (far.get(d.i) !== r) return; if (d.hi) return; take(d.i, d, via(d.i)) }); relays.push(r) }
+    if (!peer) for (let i = 0; !relays.some(r => r.up); i++) { if (i > 80) { for (const r of relays) r.close(); throw Error('server') } await new Promise(r => setTimeout(r, 100)) }
     return room;
   }
-  // a guest tries the direct way first; after a few seconds the relay may win instead
-  let why = peer ? 'none' : 'server'; const direct = !peer ? Promise.reject(Error('server')) : new Promise((ok, no) => { const c = peer.connect(hostId, { serialization: 'json', reliable: false }); let done = false; const t = setTimeout(() => { if (!done) { done = true; why = 'path'; no(Error('path')) } }, 8000), bad = e => { if (!done && e.type === 'peer-unavailable') { done = true; clearTimeout(t); no(Error('none')) } }; peer.on('error', bad); c.on('open', () => { if (done) { if (gone || !far.size) return c.close(); far.clear(); wire(c); for (const r of relays) r.close(); return } done = true; clearTimeout(t); peer.off('error', bad); wire(c); ok() }) });
-  try { await direct } catch (e) {
-    if (!RELAY.length) { peer?.destroy(); throw e }
-    const via = farWatch(), got = new Promise((ok, no) => { const t = setTimeout(() => no(Error(why)), why === 'none' ? 6000 : 13000); for (const u of RELAY) { const r = relay(u, hostId + '/g', d => { if (!d || !good(d.m) || conns.size) return; if (!far.size) { if (!(hostId in d.m)) return; far.set(hostId, r); clearTimeout(t); for (const q of relays) if (q !== r) q.close(); ok() } if (far.get(hostId) === r) take(hostId, d, via(hostId)) }); relays.push(r) } });
-    const hi = setInterval(() => { for (const r of relays) r.send(hostId + '/h', { i: me, hi: 1 }) }, 500); try { await got } catch (x) { for (const r of relays) r.close(); peer?.destroy(); throw x } finally { clearInterval(hi) }
-  }
+  // a guest knocks at both doors at once: the direct way is better, so it gets a short head start. If the relay was quicker, the direct way may still take over later.
+  let why = peer ? 'none' : 'server'; await new Promise((ok, no) => {
+    const via = farWatch(), t0 = Date.now(); let ready = null, over = false, dead = !peer, hi = 0; const end = f => { if (over) return; over = true; clearInterval(tm); clearInterval(hi); f() }, use = () => end(() => { far.set(hostId, ready.r); for (const q of relays) if (q !== ready.r) q.close(); take(hostId, ready.d, via(hostId)); ok() });
+    for (const u of RELAY) { const r = relay(u, hostId + '/g', d => { if (!d || !good(d.m) || conns.size || !(hostId in d.m)) return; if (!far.size) { if (over) return; ready ??= { r }; if (ready.r === r) ready.d = d; if (dead || Date.now() - t0 > 4000) use() } else if (far.get(hostId) === r) take(hostId, d, via(hostId)) }); relays.push(r) }
+    if (peer) { const c = peer.connect(hostId, { serialization: 'json', reliable: false }), bad = e => { if (e.type === 'peer-unavailable' && !conns.size) dead = true }; peer.on('error', bad); c.on('open', () => { if (gone || conns.size) return c.close(); if (over && !far.size) return c.close(); far.clear(); wire(c); for (const r of relays) r.close(); end(ok) }) }
+    hi = setInterval(() => { for (const r of relays) r.send(hostId + '/h', { i: me, hi: 1 }) }, 400);
+    const tm = setInterval(() => { const s = Date.now() - t0; if (s > 3000 && peer && !dead) why = 'path'; if (ready?.d && (dead || s > 4000)) return use(); if (s > (dead ? 7000 : 18000)) end(() => { for (const r of relays) r.close(); peer?.destroy(); no(Error(dead && peer ? 'none' : why)) }) }, 200);
+  });
   return room;
 }

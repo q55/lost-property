@@ -1,7 +1,7 @@
 // Lost Property: loading, materials, lighting, post effects, characters and the map builder.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BONES, CLIPS } from './anim.js?v=039473f8';
+import { BONES, CLIPS } from './anim.js?v=43358bf7';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -65,7 +65,7 @@ const deepG = gtao.depthTexture ?? gtao.normalRenderTarget?.depthTexture; for (c
 export const gfx = { level: 1, ratio: 1 }; const CAP = [900, 1600, 1760, 2400]; // widest picture drawn at each level; the browser scales it up
 export const gpu = (() => { try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)) } catch { return '' } })();
 export function size() { const q = Math.min(devicePixelRatio, CAP[gfx.level] / innerWidth) * gfx.ratio; renderer.setPixelRatio(q); renderer.setSize(innerWidth, innerHeight, false); comp.setPixelRatio(q); comp.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); film.uniforms.asp.value = cam.aspect }
-export function setGfx(l) { l = clamp(Math.round(l), 0, 3); gfx.level = l; gfx.ratio = 1; gtao.enabled = l > 1; vol.on = l > 0; bloom.enabled = l > 0; const ms = l > 1 ? 4 : l ? 2 : 0; for (const t of [comp.renderTarget1, comp.renderTarget2]) if (t.samples !== ms) { t.samples = ms; t.dispose() } const sm = [512, 1024, 1024, 2048][l]; if (torch.shadow.mapSize.x !== sm) { torch.shadow.mapSize.set(sm, sm); torch.shadow.map?.dispose(); torch.shadow.map = null } pool.forEach((p, i) => { p.castShadow = l > 0; p.visible = l > 0 || i < 2 }); bounce.visible = l > 0; size() }
+export function setGfx(l) { l = clamp(Math.round(l), 0, 3); gfx.level = l; gfx.ratio = 1; gtao.enabled = l > 1; vol.on = l > 0; bloom.enabled = l > 0; const ms = l > 1 ? 4 : l ? 2 : 0; for (const t of [comp.renderTarget1, comp.renderTarget2]) if (t.samples !== ms) { t.samples = ms; t.dispose() } const sm = [512, 1024, 1024, 2048][l]; if (torch.shadow.mapSize.x !== sm) { torch.shadow.mapSize.set(sm, sm); torch.shadow.map?.dispose(); torch.shadow.map = null } pool.forEach((p, i) => { p.castShadow = l > 0; p.visible = l > 0 || i < 1 }); torch.shadow.autoUpdate = l > 1; torch.shadow.needsUpdate = true; bounce.visible = l > 0; size() }
 /* only draw props that are near and roughly in view: the whole basement is far too much to draw every frame */
 const cq = new THREE.Vector3; let cullT = 0; const seen = new Uint8Array(144);
 function look(w, cx, cz) { // walk along rays over the floor plan and note every cell they cross; doors count as open
@@ -76,7 +76,7 @@ function look(w, cx, cz) { // walk along rays over the floor plan and note every
 }
 const inSight = (x, z) => seen[cellOf(x - .45) + cellOf(z - .45) * N] || seen[cellOf(x + .45) + cellOf(z + .45) * N] || seen[cellOf(x - .45) + cellOf(z + .45) * N] || seen[cellOf(x + .45) + cellOf(z - .45) * N];
 export function cull(force) { const w = W; if (!w?.insts || (!force && cullT++ % 2)) return; cam.getWorldDirection(cq); const cx = cam.position.x, cz = cam.position.z, far = gfx.level > 1 ? 20 : 16; if (!w.lobby) look(w, cx, cz); for (const s of w.insts) { const near_ = s.near; let n = 0; for (let i = 0; i < s.m.length; i++) { const p = s.p[i], dx = p[0] - cx, dz = p[1] - cz, d = dx * dx + dz * dz; if ((d < 30 || (d < far * far && (dx * cq.x + dz * cq.z) > Math.sqrt(d) * .28 - 1.6) || (d < 1100 && dx * cq.x + dz * cq.z > 0 && Math.abs(dx * cq.z - dz * cq.x) < 2.6)) && (w.lobby || inSight(p[0], p[1]))) near_[n++] = i } if (n === s.n && !force) { let same = true; for (let i = 0; i < n; i++) if (s.last[i] !== near_[i]) { same = false; break } if (same) continue } s.n = n; for (let i = 0; i < n; i++) s.last[i] = near_[i]; for (const q of s.q) { for (let i = 0; i < n; i++) q.setMatrixAt(i, s.m[near_[i]]); q.count = n; q.instanceMatrix.needsUpdate = true } } }
-export function render(t) { const u = vol.uniforms; vol.enabled = !!vol.on && u.li.value.some(v => v > .01); cam.updateMatrixWorld(); u.ip.value.copy(cam.projectionMatrixInverse); u.iv.value.copy(cam.matrixWorld); u.eye.value.copy(cam.position); u.t.value = film.uniforms.t.value = t % 100; comp.render() }
+let halfN = 0; export function render(t) { if (gfx.level < 2 && ++halfN % 2) torch.shadow.needsUpdate = true; const u = vol.uniforms; vol.enabled = !!vol.on && u.li.value.some(v => v > .01); cam.updateMatrixWorld(); u.ip.value.copy(cam.projectionMatrixInverse); u.iv.value.copy(cam.matrixWorld); u.eye.value.copy(cam.position); u.t.value = film.uniforms.t.value = t % 100; comp.render() }
 
 /* ---------- loading ---------- */
 const mgr = new THREE.LoadingManager, TL = new THREE.TextureLoader(mgr), GL = new GLTFLoader(mgr).register(p => { p.textureLoader = new THREE.TextureLoader(mgr); return { name: 'plain_images' } }); let onLoad = () => {}; mgr.onProgress = (u, a, b) => onLoad(a, b);
