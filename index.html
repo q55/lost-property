@@ -135,6 +135,7 @@ button.b{box-shadow:none}
 #dot{left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff9}
 #dot.on{background:var(--hot);transform:scale(1.8)}
 #act{left:0;right:0;top:56%;text-align:center;font-size:20px}
+#hud>#tag{left:50%;top:calc(56% + 34px);transform:translateX(-50%);padding:5px 14px 4px;font-size:18px;background:#e8e3d2;color:#1c1712;text-shadow:none;border-radius:2px;white-space:nowrap}#hud>#tag.hers{background:#b3241c;color:#fff}#tag[hidden]{display:none}
 #msg{left:max(16px,18%);right:max(16px,18%);bottom:17%;text-align:center;font-size:22px;transition:opacity .4s}
 #bars{left:28px;bottom:26px;width:190px;display:grid;gap:6px;font-size:15px}
 #bars b{display:block;height:7px;background:#fff3;border-radius:4px;overflow:hidden}
@@ -166,7 +167,7 @@ button.b{box-shadow:none}
   <div id="money"><span></span><small></small></div><div id="team"></div><canvas id="map" hidden></canvas>
   
   <div id="lift"><i></i><span></span></div>
-  <div id="dot"></div><div id="act"></div><div id="hold"></div><div id="msg" role="status"></div>
+  <div id="dot"></div><div id="act"></div><div id="tag" hidden></div><div id="hold"></div><div id="msg" role="status"></div>
   <div id="hid" role="status"></div><div id="caps" aria-live="polite"></div><div id="gm"></div><div id="aim"></div><div id="list" hidden></div><canvas id="brief" hidden></canvas>
   <div id="bars"><span>Stamina<b><i id="sta"></i></b></span><span>Meter: <em id="mtw"></em><b id="mt"><i></i><i></i><i></i><i></i><i></i></b></span><span>Battery<b><i id="bat"></i></b></span><span>Nerves: <em id="why"></em><b><i id="san"></i></b></span></div>
   <div id="kit" hidden></div>
@@ -208,6 +209,6 @@ button.b{box-shadow:none}
   const c = document.createElement('canvas'); if (!c.getContext('webgl2')) why('This browser cannot draw 3D. Turn on graphics acceleration in the Chrome settings.') })();
 </script>
 <script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
-<script type="module" src="./main.js?v=7e76e19c"></script>
+<script type="module" src="./main.js?v=039473f8"></script>
 </body>
 </html>
