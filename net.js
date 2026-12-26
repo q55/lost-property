@@ -24,6 +24,7 @@ export async function join(code, host) {
   try { peer = await open(await lib(), host ? hostId : null) } catch (e) { if (e.message === 'taken' || !RELAY.length) throw e } // without the meeting server everybody can still play through the relay
   me = peer?.id || (host ? hostId : '') || 'g-' + Math.random().toString(36).slice(2, 12); all.set(me, { peer: me, sameTab: true, presence: {} });
   const put = (id, m) => { const q = all.get(id); q ? q.presence = m : all.set(id, { peer: id, sameTab: false, presence: m }) };
+  const heardOf = new Map, passed = new Map; // two friends whose networks will not talk to each other still hear each other: the host hands the voice on
   const hush = id => { const c = calls.get(id); calls.delete(id); try { c?.close() } catch {} };
   const lost = id => { conns.delete(id); far.delete(id); if (host) all.delete(id); else if (!conns.size && !far.size) for (const k of [...all.keys()]) if (k !== me) all.delete(k); hush(id); room.onvoice?.(id, null) };
   const room = { me, link: true, onvoice: null, get through() { return conns.size ? 'direct' : far.size ? 'relay' : '' }, peers: () => [...all.values()],
@@ -32,6 +33,7 @@ export async function join(code, host) {
       all.get(me).presence = m; const s = host ? { n: ++n, m: Object.fromEntries([...all].map(([k, v]) => [k, k === me ? m : { nm: v.presence.nm, p: v.presence.p, e: v.presence.e, a: v.presence.a }])) } : { n: ++n, m };
       for (const c of conns.values()) if (c.open && (c.dataChannel?.bufferedAmount || 0) < 60000) try { c.send(s) } catch {}
       if (far.size && ++tick % 2 === 0) { if (host) { const u = new Set(far.values()); for (const r of relays) if (u.has(r)) r.send(hostId + '/g', s) } else for (const r of new Set(far.values())) r.send(hostId + '/h', { i: me, ...s }) } },
+    pass(to, from, stream) { const k = to + '|' + from; if (!host || !peer || !stream?.active || to.startsWith('g-') || passed.get(k)?.t > Date.now()) return; try { passed.get(k)?.c?.close() } catch {} try { passed.set(k, { c: peer.call(to, stream, { metadata: { from } }), t: Date.now() + 15000 }) } catch {} },
     voice(stream) { mic = stream; if (!mic) { for (const id of [...calls.keys()]) hush(id) } else callAll() } };
   // everyone who talks calls everyone else; a call that fails is tried again later and never touches the game
   const wait = new Map; const callAll = () => { if (!mic || gone || !peer || peer.destroyed || peer.disconnected) return; for (const id of all.keys()) if (id !== me && !id.startsWith('g-') && !calls.has(id) && !(wait.get(id) > Date.now())) { wait.set(id, Date.now() + 8000); let c; try { c = peer.call(id, mic) } catch {} if (!c) continue; calls.set(id, c); const end = () => { if (calls.get(id) === c) calls.delete(id) }; c.on('close', end); c.on('error', end); c.on('iceStateChanged', s => { if (s === 'failed') { end(); try { c.close() } catch {} } }) } };
@@ -40,13 +42,13 @@ export async function join(code, host) {
     if (host) { if (!all.has(id) && all.size > 5) return; put(id, d.m) } else { for (const [k, v] of Object.entries(d.m).slice(0, 7)) if (k !== me && good(v)) put(k, v); for (const k of [...all.keys()]) if (k !== me && !(k in d.m)) { all.delete(k); hush(k); room.onvoice?.(k, null) } } callAll() };
   if (peer) {
     peer.on('error', () => {}); // trouble with one player is never a reason to drop the others
-    peer.on('call', c => { c.on('stream', s => room.onvoice?.(c.peer, s)); c.on('close', () => room.onvoice?.(c.peer, null)); c.answer() });
+    peer.on('call', c => { const id = c.metadata?.from && c.peer === hostId && all.has(c.metadata.from) ? c.metadata.from : c.peer; c.on('stream', s => { if (id !== c.peer && heardOf.has(id)) return; heardOf.set(id, c); room.onvoice?.(id, s) }); c.on('close', () => { if (heardOf.get(id) === c) { heardOf.delete(id); room.onvoice?.(id, null) } }); c.answer() });
     const back = setInterval(() => { if (gone || peer.destroyed) return clearInterval(back); if (peer.disconnected) try { peer.reconnect() } catch {} }, 4000); // stay findable for friends who come later
   }
   const wire = c => { const via = { heard: Date.now() }; conns.set(c.peer, c); if (far.has(c.peer)) far.delete(c.peer); const end = () => { if (conns.get(c.peer) === c) lost(c.peer) };
-    const watch = setInterval(() => { if (gone || conns.get(c.peer) !== c) clearInterval(watch); else if (Date.now() - via.heard > 9000) { clearInterval(watch); try { c.close() } catch {} end() } }, 1000); // a crashed computer never says goodbye
+    const watch = setInterval(() => { if (gone || conns.get(c.peer) !== c) clearInterval(watch); else if (Date.now() - via.heard > 20000) { clearInterval(watch); try { c.close() } catch {} end() } }, 1000); // a crashed computer never says goodbye
     c.on('close', end); c.on('error', () => {}); c.on('iceStateChanged', s => { if (s === 'failed' || s === 'closed') end() }); c.on('data', d => take(c.peer, d, via)) };
-  const farWatch = () => { const h = new Map; const t = setInterval(() => { if (gone) return clearInterval(t); for (const [id, v] of h) if (Date.now() - v.heard > 9000) { h.delete(id); if (far.has(id)) lost(id) } }, 1000); return id => { if (!h.has(id)) h.set(id, { heard: Date.now() }); return h.get(id) } };
+  const farWatch = () => { const h = new Map; const t = setInterval(() => { if (gone) return clearInterval(t); for (const [id, v] of h) if (Date.now() - v.heard > 20000) { h.delete(id); if (far.has(id)) lost(id) } }, 1000); return id => { if (!h.has(id)) h.set(id, { heard: Date.now() }); return h.get(id) } };
   if (host) {
     peer?.on('connection', c => c.on('open', () => wire(c)));
     const via = farWatch(); for (const u of RELAY) { const r = relay(u, hostId + '/h', d => { if (!d || typeof d.i !== 'string' || d.i.length > 60 || d.i === me || conns.has(d.i)) return; if (d.bye) return far.has(d.i) && lost(d.i); if (!far.has(d.i)) { if (all.size > 5) return; far.set(d.i, r) } if (far.get(d.i) !== r) return; if (d.hi) return; take(d.i, d, via(d.i)) }); relays.push(r) }
