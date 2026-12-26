@@ -189,7 +189,7 @@ kbd{display:inline-block;min-width:1.5em;padding:.12em .42em .1em;margin:0 .45em
 #air{left:50%;top:calc(56% + 48px);transform:translateX(-50%);font-size:21px;color:#ff8a6a;text-shadow:0 1px 6px #000}#cam{right:28px;bottom:26px;font-size:15px;opacity:.75}#tw{left:50%;top:22px;transform:translateX(-50%);font-size:26px;color:#ffb45a;text-shadow:0 1px 6px #000}#bag[hidden]{display:none}
 #hid{left:0;right:0;top:13%;text-align:center;font-size:20px;color:#bfe0b8}#hid.bad{color:#ff7a5c;font-size:26px}
 #caps{left:28px;bottom:24px;text-align:left;font-size:17px;line-height:1.35;white-space:pre-line;color:#d8d2c0;opacity:.85}
-#gm{left:0;right:0;top:calc(56% + 34px);text-align:center;font-size:18px;opacity:.9}#aim{left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #ffce8a;border-radius:50%;box-sizing:content-box}
+#gm{left:0;right:0;top:calc(56% + 34px);text-align:center;font-size:18px;opacity:.9}#aim{left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #ffce8a;border-radius:50%;box-sizing:content-box}#aim::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ffce8a}#aim.go{border-color:#8dffb0;box-shadow:0 0 14px #8dffb0}#aim.go::after{background:#8dffb0}
 #kit{right:28px;bottom:60px;font-size:16px;padding-left:26px}#kit::before{content:"";position:absolute;left:0;top:1px;width:18px;height:18px;background:linear-gradient(#c5221c,#c5221c) center/12px 4px no-repeat,linear-gradient(#c5221c,#c5221c) center/4px 12px no-repeat,#e8e5da;border-radius:3px}#kit[hidden],#list[hidden],#brief[hidden]{display:none}
 #hud>#brief{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-.4deg);width:min(2240px,94vw,calc(86vh*2.24));height:auto;box-shadow:0 24px 80px #000d;z-index:3}
 #list{left:50%;top:50%;transform:translate(-50%,-50%) rotate(-.5deg);background:var(--grain),linear-gradient(170deg,#e6dab8,#cdbd92);color:#2a2118;text-shadow:none;font-family:var(--type);padding:26px 34px;font-size:20px;box-shadow:0 20px 70px #000c;z-index:3;max-width:520px}#list p{margin:0 0 14px;color:#7c1f1a}#list div{display:flex;align-items:center;gap:16px;margin:6px 0}#list img{width:58px;height:58px;background:#2a1a10e0}#list .done{opacity:.55;text-decoration:line-through}
@@ -269,6 +269,6 @@ kbd{display:inline-block;min-width:1.5em;padding:.12em .42em .1em;margin:0 .45em
 </script>
 <script>navigator.serviceWorker?.register("./sw.js").catch(() => {})</script>
 <script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
-<script type="module" src="./main.js?v=bc7fb1e5"></script>
+<script type="module" src="./main.js?v=e53dcde8"></script>
 </body>
 </html>
