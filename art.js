@@ -1,7 +1,7 @@
 // Lost Property: loading, materials, lighting, post effects, characters and the map builder.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BONES, CLIPS } from './anim.js?v=e1a760eb';
+import { BONES, CLIPS } from './anim.js?v=beb908be';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -373,7 +373,7 @@ let TRK; export function tracker() {
 /* your own hands: flashlight in the right, KII meter in the left */
 export function makeHands(c) {
   const g = handsG.clone(true), leds = []; g.traverse(o => { if (!o.isMesh) return; o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; const l = /^led(\d)/.exec(o.name); if (l) { o.material = new THREE.MeshBasicMaterial({ fog: false }); leds[+l[1]] = o; return } const n = o.material.name; o.material = soft(o.material); if (/sleeve/.test(n)) o.material.color.copy(tint(c)).multiplyScalar(5); if (/skin/.test(n)) { o.material.metalness = 0 } });
-  const on = [[.0, .85, .06], [.12, .95, .02], [1.1, .72, .0], [1.3, .28, .0], [1.5, .015, .01]], off = [[.01, .05, .012], [.025, .06, .012], [.08, .07, .01], [.09, .035, .008], [.08, .008, .006]]; g.level = v => leds.forEach((l, i) => l.material.color.setRGB(...(v > i ? on[i] : off[i]))); g.level(0); const w = new THREE.Group; w.add(g); const left = g.getObjectByName('left'), al = left.clone(true), box = alarm(); al.traverse(o => { if (o.isMesh && /kii|led/.test(o.name + o.parent.name)) o.visible = false }); box.position.set(-.1545, -.092, -.402); box.rotation.set(-.42, .12, .05); box.scale.setScalar(1.06); box.children.forEach(o => { if (o.material.isMeshStandardMaterial) o.material = soft(o.material) }); al.add(box); g.add(al); al.visible = false; return Object.assign(w, { right: g.getObjectByName('right'), left, al, box, level: g.level }) }
+  const on = [[.0, .85, .06], [.12, .95, .02], [1.1, .72, .0], [1.3, .28, .0], [1.5, .015, .01]], off = [[.01, .05, .012], [.025, .06, .012], [.08, .07, .01], [.09, .035, .008], [.08, .008, .006]]; g.level = v => leds.forEach((l, i) => l.material.color.setRGB(...(v > i ? on[i] : off[i]))); g.level(0); const w = new THREE.Group; w.add(g); const left = g.getObjectByName('left'), al = left.clone(true), box = alarm(); al.traverse(o => { if (o.isMesh && /kii|led/.test(o.name + o.parent.name)) o.visible = false }); box.position.set(-.1545, -.092, -.402); box.rotation.set(-.42, .12, .05); box.scale.setScalar(1.06); box.children.forEach(o => { if (o.material.isMeshStandardMaterial) o.material = soft(o.material) }); al.add(box); g.add(al); al.visible = false; const bare = left.clone(true); bare.traverse(o => { if (o.isMesh && /kii|led/.test(o.name + o.parent.name)) o.visible = false }); g.add(bare); bare.visible = false; return Object.assign(w, { right: g.getObjectByName('right'), left, al, bare, box, level: g.level }) }
 
 /* ---------- belongings ---------- */
 export const ITEMS = [ // name, price, weight, model, what she remembers when it is really hers, where such a thing belongs (a star: it stands on the floor)
@@ -391,7 +391,7 @@ export const ITEMS = [ // name, price, weight, model, what she remembers when it
 export function lootOf(seed, count, need) { const r = seeded(seed ^ 0x51ed3), a = ITEMS.slice(0, -1).map((_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return { all: a.slice(0, Math.min(a.length, count + need)), hers: a.slice(0, need) } }
 export const makeItem = k => P(ITEMS[k].p);
 /* a thing carried in front of you, brought to a size that fits the hand */
-export function held(k) { const o = makeItem(k), b = new THREE.Box3().setFromObject(o, true), c = b.getCenter(V3()), z = b.getSize(V3()), s = Math.min(1, .19 / Math.max(z.x, z.y, z.z)), g = new THREE.Group; for (const q of o.children) { q.material = soft(q.material); q.castShadow = false; q.frustumCulled = false } o.position.copy(c).negate(); g.add(o); g.scale.setScalar(s); g.position.set(.19, -.165, -.47); g.rotation.set(.12, -.45, .04); const w = new THREE.Group; w.add(g); return w }
+export function held(k) { const o = makeItem(k), b = new THREE.Box3().setFromObject(o, true), c = b.getCenter(V3()), z = b.getSize(V3()), s = Math.min(1, .19 / Math.max(z.x, z.y, z.z)), g = new THREE.Group; for (const q of o.children) { q.material = soft(q.material); q.castShadow = false; q.frustumCulled = false } o.position.copy(c).negate(); g.add(o); g.scale.setScalar(s); g.position.set(-.155, -.075, -.43); g.rotation.set(.12, .45, -.04); const w = new THREE.Group; w.add(g); return w }
 export function camProp() { const g = new THREE.Group; for (const q of PROPS.i_camera) { const m = new THREE.Mesh(q.g, soft(M[q.m])); m.frustumCulled = false; g.add(m) } g.scale.setScalar(.92); g.visible = false; return g }
 export const puff = canvasTex(64, 64, g => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(225,235,240,.55)'); q.addColorStop(.5, 'rgba(215,228,235,.2)'); q.addColorStop(1, 'rgba(210,225,235,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64) });
 
