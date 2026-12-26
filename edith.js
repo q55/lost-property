@@ -55,7 +55,7 @@ export async function record(stream, ctx) {
     const u = new Uint8Array(v.buffer); let s_ = ''; for (let i = 0; i < u.length; i += 8192) s_ += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s_) } };
 }
 /* the browser's own ears, only used when the server is silent */
-export function ears() { const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) return null; try { const r = new R; let t = ''; const end = new Promise(k => { r.onend = k; r.onerror = k }); r.lang = 'en-US'; r.interimResults = false; r.onresult = e => { t = [...e.results].map(q => q[0].transcript).join(' ') }; r.start(); return async () => { r.stop(); await Promise.race([end, new Promise(k => setTimeout(k, 2500))]); return t.trim() } } catch { return null } }
+export function ears() { const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) return null; try { const r = new R; let t = ''; const end = new Promise(k => { r.onend = k; r.onerror = k }); r.lang = document.getElementById('lg')?.value === 'ar' ? 'ar-SA' : 'en-US'; r.interimResults = false; r.onresult = e => { t = [...e.results].map(q => q[0].transcript).join(' ') }; r.start(); return async () => { r.stop(); await Promise.race([end, new Promise(k => setTimeout(k, 2500))]); return t.trim() } } catch { return null } }
 
 /* her voice, made in a second thread */
 let W_, n_ = 0, up = 0; const wait = new Map;
