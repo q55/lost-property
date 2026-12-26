@@ -1,7 +1,7 @@
 // Lost Property: loading, materials, lighting, post effects, characters and the map builder.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BONES, CLIPS } from './anim.js?v=1de7008d';
+import { BONES, CLIPS } from './anim.js?v=e1a760eb';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -23,6 +23,8 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = ri(0, 
 
 /* ---------- renderer and lights ---------- */
 export const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance' });
+{ // the light that the beam throws back must not shine in floors and glass: only soft light, never a spot (its decay of exactly 1.6 marks it)
+  const c = THREE.ShaderChunk, k = 'lights_fragment_begin', i = c[k].indexOf('PointLight pointLight;'), j = c[k].indexOf('RE_Direct( directLight', i), e = c[k].indexOf(';', j) + 1; if (i > 0 && j > 0) c[k] = c[k].slice(0, i) + 'vec3 spec_;\n\t' + c[k].slice(i, j) + 'spec_ = reflectedLight.directSpecular;\n\t\t' + c[k].slice(j, e) + '\n\t\tif ( abs( pointLight.decay - 1.6 ) < .005 ) reflectedLight.directSpecular = spec_;' + c[k].slice(e) }
 renderer.shadowMap.enabled = true; renderer.toneMapping = THREE.AgXToneMapping;
 export const scene = new THREE.Scene(); scene.background = new THREE.Color(0x010202); scene.fog = new THREE.FogExp2(0x040606, .032);
 export const cam = new THREE.PerspectiveCamera(70, 1, .04, 50); cam.rotation.order = 'YXZ';
@@ -36,7 +38,7 @@ export const near = new THREE.PointLight(0xffe8cc, .05, 1.6); cam.add(near);
 // ceiling lamps: four real lights that move to the nearest working fittings; their shadows are drawn once each move
 export const pool = [0, 1, 2, 3].map(() => { const l = new THREE.SpotLight(0xd9ecdf, 0, 13, 1.3, .75, 1.25); l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.camera.near = .3; l.shadow.bias = -.0006; l.shadow.normalBias = .01; l.shadow.autoUpdate = false; scene.add(l, l.target); return l });
 export const lampFill = new THREE.PointLight(0xfff0d8, 0, 10, 1.3); scene.add(lampFill); // what a working lamp throws back from the floor onto walls and ceiling
-export const fireLight = new THREE.PointLight(0xff7a2a, 0, 8, 1.6); scene.add(fireLight);
+export const fireLight = new THREE.PointLight(0xff7a2a, 0, 8, 1.57); scene.add(fireLight);
 { const s = new THREE.Scene(); s.background = new THREE.Color(.02, .022, .024); const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 3.2, 3) }); for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(2.4, .1, .3), m); b.position.set((i - 2) * 3.2, 3, i % 2 * 5 - 2.5); s.add(b) } const p = new THREE.PMREMGenerator(renderer); scene.environment = p.fromScene(s, .03).texture; scene.environmentIntensity = .07 }
 
 /* ---------- post effects ---------- */
@@ -194,7 +196,7 @@ const dress = s => { s.traverse(o => { if (!o.isMesh) return; o.castShadow = o.r
 let menB = 0; export async function moreMen() { if (menB) return; menB = 1; for (let i = 0; i < NMEN; i++) if (!men[i]) { try { const s = dress((await GL2.loadAsync(file('man' + i + '.glb'))).scene); men[i] = s } catch {} } }
 export const CHAR = {};
 export async function load(cb) {
-  onLoad = cb; await Promise.race([document.fonts.load('40px "Hammersmith One"').catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
+  onLoad = cb; await Promise.race([Promise.all(['Hammersmith One', 'Covered By Your Grace', 'Special Elite'].map(f => document.fonts.load(`40px "${f}"`))).catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
   const own = clamp(+(() => { try { return localStorage['lp-skin'] } catch {} })() || 0, 0, NMEN - 1) | 0, peopleIn = GL.loadAsync(file('man' + own + '.glb'));
   const [p, g, m, d, a, p2, p3, p4] = await Promise.all(['props', 'ghost', 'player', 'dummy', 'hands', 'props2', 'props3', 'props4'].map(n => GL.loadAsync(file(n + '.glb'))));
   p.scene.updateMatrixWorld(true); for (const o of p.scene.children) { const L = []; o.traverse(q => { if (!q.isMesh) return; const ge = q.geometry; if (ge.attributes.color && ge.attributes.color.itemSize === 4) { const c = ge.attributes.color, b = new Float32Array(c.count * 3); for (let i = 0; i < c.count; i++) { b[i * 3] = c.getX(i); b[i * 3 + 1] = c.getY(i); b[i * 3 + 2] = c.getZ(i) } ge.setAttribute('color', new THREE.BufferAttribute(b, 3)) } L.push({ g: ge, m: q.material.name.replace(/\.\d+$/, '') }) }); PROPS[o.name] = L }
@@ -563,14 +565,17 @@ function layout(w, lobby) {
 }
 export function plan(seed) { R = seeded(seed); const w = { H: grid(), V: grid(), id: grid(), doors: [] }; layout(w, null); R = Math.random; return w }
 /* the next night is built while everybody is still in the hall, and shown to the graphics card once, so nothing has to be made when the lift opens */
-let PRE = null; const preKey = (...q) => q.join(); const drop = root => root.traverse(o => { if (o.userData.own) o.geometry.dispose(); if (o.userData.map) { o.material.map.dispose(); o.material.dispose() } if (o.isInstancedMesh) o.dispose() });
+let PRE = null, HALLW = null; const preKey = (...q) => q.join(); const drop = root => root.traverse(o => { if (o.userData.own) o.geometry.dispose(); if (o.userData.map) { o.material.map.dispose(); o.material.dispose() } if (o.isInstancedMesh) o.dispose() });
 export function prebuild(seed, count, night, need, job) { const k = preKey(seed, count, night, need, job); if (PRE?.k === k) return PRE.w; if (PRE) drop(PRE.w.root); PRE = null; const now = W; W = null; try { build(seed, count, night, need, null, job); scene.remove(W.root); PRE = { k, w: W } } finally { W = now } return PRE.w }
+export function prehall() { if (HALLW || W?.lobby) return HALLW || W; const now = W; W = null; try { build(1, 0, 1, 0, { title: '', lines: '' }); scene.remove(W.root); HALLW = W } finally { W = now } return HALLW }
 export async function ready(w) { await renderer.compileAsync(w.root, cam, scene).catch(() => {}); await warm([w.root]) }
 const touchC = new THREE.OrthographicCamera(-26, 26, 26, -26, .1, 90); let touchT; export function touch(root) { touchT ??= new THREE.WebGLRenderTarget(24, 24, { type: THREE.HalfFloatType }); const had = root.parent, bg = scene.background, l = []; if (!had) scene.add(root); root.traverse(o => { if (o.frustumCulled || !o.visible) { l.push([o, o.frustumCulled, o.visible]); o.frustumCulled = false; o.visible = true } }); touchC.position.set(18, 60, 18); touchC.up.set(0, 0, 1); touchC.lookAt(18, 0, 18.01); touchC.updateMatrixWorld(); const old = renderer.getRenderTarget(); renderer.setRenderTarget(touchT); const sh = [torch, ...pool].map(l => l.shadow); for (const s of sh) s.needsUpdate = true; renderer.render(scene, touchC); scene.overrideMaterial = gtao.normalMaterial ?? gtao._normalMaterial ?? null; if (scene.overrideMaterial) renderer.render(scene, touchC); scene.overrideMaterial = null; for (const s of sh) s.needsUpdate = true; renderer.setRenderTarget(old); for (const [o, f, v] of l) { o.frustumCulled = f; o.visible = v } if (!had) scene.remove(root) }
 export const info = () => ({ p: renderer.info.programs.length, t: renderer.info.memory.textures, g: renderer.info.memory.geometries });
 export function build(seed, count, night = 1, need = 3, lobby = null, job = 0) {
-  if (!lobby && W && PRE && PRE.k === preKey(seed, count, night, need, job)) { scene.remove(W.root); drop(W.root); W = PRE.w; PRE = null; scene.add(W.root); return W }
-  R = seeded(seed); if (W) { scene.remove(W.root); W.root.traverse(o => { if (o.userData.own) o.geometry.dispose(); if (o.userData.map) { o.material.map.dispose(); o.material.dispose() } if (o.isInstancedMesh) o.dispose() }) }
+  const go = w => { if (W) { scene.remove(W.root); if (W.lobby) HALLW = W; else drop(W.root) } W = w; if (w) scene.add(w.root); return w };
+  if (!lobby && W && PRE && PRE.k === preKey(seed, count, night, need, job)) { const w = PRE.w; PRE = null; return go(w) }
+  if (lobby && HALLW && W !== HALLW) { const w = HALLW; for (const o of [...w.root.children]) if (!w.base.has(o)) w.root.remove(o); return go(w) }
+  R = seeded(seed); if (W) go(null);
   const w = W = { H: grid(), V: grid(), id: grid(), root: new THREE.Group, col: [], lockers: [], items: [], lamps: [], doors: [], seed };
   w.lobby = !!lobby; w.tasks = []; const { rooms, info, kind } = layout(w, lobby);
 
@@ -682,7 +687,7 @@ export function build(seed, count, night = 1, need = 3, lobby = null, job = 0) {
   w.radars = []; if (!lobby) for (const h of shuffle([['office', 'store'], ['locker', 'cloak'], ['wait', 'ward'], ['kitchen', 'nursery']]).slice(0, 3)) { const q = spotFor(h, false, 6); if (q) { q.g = tracker(); q.g.position.set(q.x, q.y, q.z); q.g.rotation.y = R() * 6; w.root.add(q.g); w.radars.push(q) } }
   if (!lobby) { const q = spotFor(['office', 'bedroom', 'nursery', 'ward', 'kitchen'], true, 9); if (q) { const g = P('gclock'); g.position.set(q.x, 0, q.z); g.rotation.y = R() * 6; w.root.add(g); w.big = { x: q.x, z: q.z, yaw: g.rotation.y, g } } }
   w.dummies = []; for (let i = 0; i < (lobby || night === 3 ? 0 : clamp(night - 1, 0, 2)); i++) { const c = cells[cells.length - 6 - i * 3]; w.dummies.push([c[0], c[1]]) }
-  scene.add(w.root); R = Math.random; return w;
+  scene.add(w.root); w.base = new Set(w.root.children); R = Math.random; return w;
 }
 const ZONLY = new THREE.MeshBasicMaterial({ colorWrite: false }); let LET, LETM; const PLANE = new THREE.PlaneGeometry(1, 1), BULB = new THREE.SphereGeometry(.028, 12, 8);
 size(); addEventListener('resize', size);
