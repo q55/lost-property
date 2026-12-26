@@ -3,12 +3,13 @@
 const HOME = [/^https:\/\/q55\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const EARS = '@cf/openai/whisper-large-v3-turbo';
 const MINDS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/meta/llama-3.1-8b-instruct'];
+const ARABIC = ['@cf/google/gemma-4-26b-a4b-it', '@cf/google/gemma-3-12b-it', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/qwen/qwen3-30b-a3b-fp8', '@cf/openai/gpt-oss-120b', '@cf/meta/llama-3.3-70b-instruct-fp8-fast']; // who writes good Arabic
 const DO = ['none', 'calm', 'angry', 'hint', 'knock', 'lights', 'door', 'near', 'show', 'leave', 'game', 'hunt'];
 
 const ARAB = /[\u0600-\u06ff]/;
 /* what was said, in the language it was said in. The ears guess the language by themselves, and with an accent they guess wrong: they hear English and write Arabic. So a guess that is not English is checked: the same sound is heard again as English, and the one that fits the sound better wins. */
 export async function hear(env, audio, want, past = []) {
-  const run = l => env.AI.run(EARS, { audio, vad_filter: true, ...(l ? { language: l } : {}), initial_prompt: l === 'ar' ? 'لاعب يتكلم مع شبح اسمها إيديث.' : 'A player talks to a ghost called Edith.' }), fit = r => { const l = (r?.segments || []).filter(q => typeof q.avg_logprob === 'number'); return l.length ? l.reduce((a, q) => a + q.avg_logprob, 0) / l.length : -9 };
+  const run = l => env.AI.run(EARS, { audio, vad_filter: true, ...(l ? { language: l } : {}) }), fit = r => { const l = (r?.segments || []).filter(q => typeof q.avg_logprob === 'number'); return l.length ? l.reduce((a, q) => a + q.avg_logprob, 0) / l.length : -9 };
   if (want === 'en' || want === 'ar') return { t: cut((await run(want))?.text, 200), why: want };
   const a = await run(), i = a?.transcription_info || {}, ta = cut(a?.text, 200); if (!ta || (i.language === 'en' && !ARAB.test(ta))) return { t: ta, why: 'en' };
   const [e, r] = await Promise.all([run('en').catch(() => null), i.language === 'ar' ? a : run('ar').catch(() => null)]), te = cut(e?.text, 200), tr = cut(r?.text, 200), last = past.at(-1)?.[0] || '', lean = (last ? ARAB.test(last) ? -.12 : .12 : 0) + (i.language === 'ar' && i.language_probability > .97 ? -.1 : .05), fe = fit(e) + lean, fr = fit(r);
@@ -83,10 +84,18 @@ export function read(r) { // models wrap their answer in all sorts of things
   let t = r?.response ?? r?.choices?.[0]?.message?.content ?? r; let o = null; if (t && typeof t === 'object') o = t; else { t = String(t ?? '').replace(/<think>[\s\S]*?<\/think>/g, ''); const m = t.match(/\{[\s\S]*\}/); if (m) try { o = JSON.parse(m[0]) } catch { const q = m[0].match(/"say"\s*:\s*"((?:[^"\\]|\\.)*)"/); if (q) o = { say: q[1].replace(/\\(.)/g, '$1'), do: m[0].match(/"do"\s*:\s*"(\w+)"/)?.[1] } } if (!o && t.trim() && !t.includes('{')) o = { say: t } }
   const say = cut(o?.say, 380).replace(/[*_#<>`"]/g, '').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(); if (!say) return null; const d = String(o.do ?? 'none').toLowerCase().trim(); return { say: short(say), do: DO.includes(d) ? d : 'none' };
 }
-async function think(env, words, s, past, first) {
-  const sec = first ? '' : second(words, past, s), own = /your .*(burn|yours)|something of yours|looking for your things/.test(first || ''), tone = first ? own ? ANY(['begging', 'begging', 'angry', 'whisper']) : ANY(['whisper', 'whisper', 'sweet', 'calm']) : /begging: plead/.test(sec) ? 'begging' : toneOf(words, s, past), messages = [{ role: 'system', content: PERSON.replace('SWEARS', s?.clean ? CLEAN : SWEAR) }]; for (const [a, b] of past) messages.push({ role: 'user', content: a }, { role: 'assistant', content: JSON.stringify({ say: b, do: 'none' }) });
+const EXAMPLES = `
+
+Examples of the way to answer in Arabic. Never copy them:
+"مين انتي؟" -> {"say":"أنا إيديث. كنت أشتغل هنا، ومتّ هنا، والحين انتوا داخلين بيتي وتاخذون أغراضي.","do":"none"}
+"بحرق ابريقك" -> {"say":"لا، تكفى لا تحرقه. ما سويت لك شي، وهذا آخر شي باقي لي. بس لو قربت من النار، والله لأجيك وأكسر أصابعك.","do":"none"}
+"ما أخاف منك" -> {"say":"طيب ليش صوتك يرجف؟ اللي ما يخاف ما يلتفت وراه كل شوي يا غبي.","do":"none"}`;
+async function think(env, words, s, past, first, dbg) {
+  const ar = ARAB.test(words);
+  const sec = first ? '' : second(words, past, s), own = /your .*(burn|yours)|something of yours|looking for your things/.test(first || ''), tone = first ? own ? ANY(['begging', 'begging', 'angry', 'whisper']) : ANY(['whisper', 'whisper', 'sweet', 'calm']) : /begging: plead/.test(sec) ? 'begging' : toneOf(words, s, past), messages = [{ role: 'system', content: PERSON.replace('SWEARS', s?.clean ? CLEAN : ar ? 'When the tone is angry, scream or mocking, use a mild Arabic insult like غبي, حمار, تافه or زفت' : SWEAR) + (ar ? EXAMPLES : '') }]; for (const [a, b] of past) messages.push({ role: 'user', content: a }, { role: 'assistant', content: JSON.stringify({ say: b, do: 'none' }) });
   messages.push({ role: 'user', content: `Moment: ${JSON.stringify(scene(s, words, past))}\n${first ? `Nobody spoke. You speak first, out of the dark, to ${cut(s?.player, 20) || 'the player'}, because ${first}. ${own ? 'One or two short sentences, 8 to 24 words: beg for it, or threaten them, or first beg and then threaten, about exactly that,' : 'One short line, 4 to 12 words, about exactly that,'} with a true detail from the moment (the room, their light, what they carry). Do not start with their name. do: none, knock, lights or near.` : `${cut(s?.player, 20) || 'The player'} says to you: "${words}"\nAnswer that honestly first. ${sec} Tone: ${/begging: plead/.test(sec) ? 'begging' : tone}. Two or three connected sentences, 18 to 35 words in all. ${ARAB.test(words) ? 'They spoke Arabic: "say" must be only in Arabic letters, simple natural spoken Arabic as people talk in Saudi Arabia, never English, never a word-for-word translation. You are a woman, so use the feminine for yourself.' : 'They spoke English: "say" must be only in English.'}`}` }); let last;
-  for (const m of MINDS) try { const r = read(await env.AI.run(m, { messages, max_tokens: ARAB.test(words) ? 260 : 130, temperature: .9 })); if (r) return { ...r, tone } } catch (e) { last = e; if (/neuron|daily|4006|limit/i.test(String(e?.message))) break } throw last || new Error('silence');
+  const list = dbg ? [dbg] : ar ? ARABIC : MINDS;
+  for (const m of list) try { const r = read(await env.AI.run(m, { messages, max_tokens: ar ? 300 : 130, temperature: ar ? .7 : .9 })); if (r && (!ar || !/[a-zA-Z\u00c0-\u024f\u0400-\u04ff\u4e00-\u9fff]/.test(r.say) || m === list.at(-1))) return { ...r, tone } } catch (e) { last = e; if (/neuron|daily|4006|limit/i.test(String(e?.message))) break } throw last || new Error('silence');
 }
 export default {
   async fetch(q, env) {
@@ -102,8 +111,8 @@ export default {
     (async () => {
       try {
         const first = cut(b.e, 120); if (first) return void await put(await think(env, '', b.s, past, first)); let t = cut(b.t, 200); if (!t && typeof b.a === 'string' && b.a.length < 680e3) { const r = await hear(env, b.a, b.l, past); t = r.t; if (b.dbg) await put({ why: r.why }) }
-        if (!t || /^[\s.,!?]*$/.test(t) || /^(thank you\.?|thanks for watching.*|you)$/i.test(t)) return void await put({ heard: '' }); await put({ heard: t }); await put(await think(env, t, b.s, past));
-      } catch (x) { await put({ error: /neuron|daily|4006/i.test(String(x?.message)) ? 'tired' : 'silence' }) } finally { await w.close().catch(() => {}) }
+        if (!t || /^[\s.,!?]*$/.test(t) || /talks to a ghost/i.test(t) || /^(thank you\.?|thanks for watching.*|you)$/i.test(t)) return void await put({ heard: '' }); await put({ heard: t }); await put(await think(env, t, b.s, past, '', ARABIC.concat(MINDS).includes(b.m) ? b.m : ''));
+      } catch (x) { await put({ error: /neuron|daily|4006/i.test(String(x?.message)) ? 'tired' : 'silence', ...(b.dbg ? { x: String(x?.message).slice(0, 160) } : {}) }) } finally { await w.close().catch(() => {}) }
     })();
     return new Response(readable, { headers: { ...cors, 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store' } });
   }
