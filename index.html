@@ -205,13 +205,14 @@ kbd{display:inline-block;min-width:1.5em;padding:.12em .42em .1em;margin:0 .45em
 #rep{right:28px;top:28px;background:var(--grain),linear-gradient(170deg,#e2d6b2,#cbbb90);color:var(--pen);text-shadow:none;font-family:var(--type);transform:rotate(.8deg);box-shadow:0 14px 40px #000a;padding:20px 28px 16px;font-size:19px;min-width:340px}#rep strong{font-weight:400;color:var(--red)!important}#rep p{margin:5px 0}#rep p:first-child{font-size:24px;margin-bottom:12px}
 #letter{z-index:2;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-.6deg);width:min(560px,86vw);background:var(--grain),linear-gradient(170deg,#ece2c4,#d3c49b);color:#2a2118;text-shadow:none;font-family:var(--type);padding:34px 40px 26px;font-size:20px;line-height:1.5;box-shadow:0 20px 70px #000c}#letter strong{display:block;font-size:17px;color:#7c1f1a;margin-bottom:14px}#letter small{display:block;margin-top:22px;font-size:15px;color:#6b5d47}
 #lb{display:block;margin-top:18px;padding-top:14px;border-top:2px dotted #24190f80;color:#1d2b52}
+#hud:has(#air:not([hidden])) :is(#msg,#cue,#stab,#bag p,#act,#gm,#spec,#hid:not(.bad)){visibility:hidden}#air:not([hidden]){margin-top:-14px}#air{display:grid;justify-items:center;gap:12px;font-family:var(--ti);pointer-events:none}#air[hidden]{display:none}#air p{margin:0;font-size:24px;color:#f6ead0;text-shadow:0 0 12px #000,0 2px 4px #000}#air b{position:relative;display:block;width:min(340px,60vw);height:58px;border-radius:9px;overflow:hidden;background:#0d0a08d9;border:2px solid #efe2c0;box-shadow:0 6px 0 #6f6450,0 14px 30px #000b;font-weight:400;transition:transform .08s,box-shadow .08s}#air b i{position:absolute;inset:0;background:linear-gradient(180deg,#f3e8cc,#cdb98a);transform-origin:0 50%;transform:scaleX(var(--b,1));opacity:.96}#air b span{position:absolute;inset:0;display:grid;place-items:center;font-size:27px;letter-spacing:.34em;text-indent:.34em;color:#fff;mix-blend-mode:difference}#air.now b{animation:airp .7s ease-in-out infinite}@keyframes airp{50%{transform:translateY(6px);box-shadow:0 0 0 #6f6450,0 0 34px #ffd98a88}}#air.held b{transform:translateY(6px);box-shadow:0 0 0 #6f6450,0 0 26px #ffd98a55}#air.out p{color:#ff7a5c}#air.out b{border-color:#c23a22;box-shadow:0 6px 0 #5a160c}#air.out b i{background:linear-gradient(180deg,#e2543a,#8f2413)}@media(prefers-reduced-motion:reduce){#air.now b{animation:none}}
 </style>
 <div id="stats" hidden></div>
 <section id="hud" hidden aria-label="Game status">
   <div id="slit" hidden></div><div id="deal" hidden></div>
   <div id="gL"><div id="money"><span></span><small></small><div id="steps"></div></div><div id="role"></div><div id="team"></div><div id="emo" hidden></div></div>
   <div id="gT"><div id="tw" role="status"></div><div id="lift"><i></i><span></span></div><div id="hs"></div><div id="hid" role="status"></div><div id="tk" role="status"><small></small><p></p></div></div>
-  <div id="gM"><div id="act"></div><div id="tag" hidden></div><div id="air" role="status"></div><div id="gm"></div><div id="hold"></div></div>
+  <div id="gM"><div id="act"></div><div id="tag" hidden></div><div id="air" role="status" hidden><p></p><b><i></i><span>SPACE</span></b></div><div id="gm"></div><div id="hold"></div></div>
   <div id="gB"><div id="cue" role="status"></div><div id="spec" role="status"></div><div id="msg" role="status"></div><div id="say_" hidden><label for="sayi">Say something to her</label><div id="sayq"></div><input id="sayi" maxlength="160" autocomplete="off" spellcheck="false" placeholder="Press a number, or type and press Enter"></div><div id="wr" hidden><p><b id="wa"></b><b id="wb"></b></p><div id="wt"><i></i></div><small id="ws"></small></div><div id="skin" hidden><strong id="skinn"></strong><p><kbd>A</kbd><kbd>D</kbd> Change <kbd>E</kbd> Done</p></div><div id="bag"><p><strong id="bagt"></strong><span id="bagw"></span></p><b id="stab"><i id="sta"></i></b><div id="slots"></div></div></div>
   <div id="gR"><div id="things" hidden></div><div id="kit" hidden></div><div id="cam"></div></div>
   <div id="rep" hidden></div><div id="letter" hidden><strong id="ln"></strong><span id="lt"></span><span id="lb"></span><small id="lc"></small></div>
@@ -268,6 +269,6 @@ kbd{display:inline-block;min-width:1.5em;padding:.12em .42em .1em;margin:0 .45em
 </script>
 <script>navigator.serviceWorker?.register("./sw.js").catch(() => {})</script>
 <script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
-<script type="module" src="./main.js?v=6d3a0d27"></script>
+<script type="module" src="./main.js?v=b8eb21c5"></script>
 </body>
 </html>
