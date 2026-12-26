@@ -1,7 +1,7 @@
 // Lost Property: loading, materials, lighting, post effects, characters and the map builder.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BONES, CLIPS } from './anim.js?v=bf3442b4';
+import { BONES, CLIPS } from './anim.js?v=5f2a48a1';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -398,6 +398,11 @@ export function makeAvatar(c) {
     if (still > .01) for (const k of 'lr') { const e = k === 'l' ? 1 : -1; for (const n of ['thigh_', 'calf_', 'foot_']) r.D[n + k].slerp(qa.identity(), still * .96); r.add('foot_' + k, 0, e * (.13 + .06 * own) * still, 0) } r.aim('upperarm_l', va.set(.17 - .05 * still, -.98, -.02 * still + .30 * a * Math.sin(ph)), .75 + .2 * still - .35 * wr.run); r.aim('lowerarm_l', vb.set(.03, -.97, .12 + .33 * a + .05 * own), .6 + .33 * still - .3 * wr.run); r.D.hand_l.slerp(r.D.lowerarm_l, .7 + .25 * still);
     if (o.free) { r.aim('upperarm_r', va.set(-.17 + .05 * still, -.98, -.02 * still - .30 * a * Math.sin(ph)), .75 + .2 * still - .35 * wr.run); r.aim('lowerarm_r', vb.set(-.03, -.97, .17 + .28 * a - .05 * own), .6 + .33 * still - .3 * wr.run) } else { r.aim('upperarm_r', va.set(-.26, -.90 + p * .25, .24 + p * .2), .95); r.aim('lowerarm_r', vb.set(.10, -.12 + p * .8, .95), .95) } f.set(0, Math.sin(p), Math.cos(p)); up.set(-.35, .93, 0); up.addScaledVector(f, -up.dot(f)).normalize(); const kn = f.clone().negate(); mb.makeBasis(V3().crossVectors(kn, up), kn, up); o.free ? r.D.hand_r.copy(r.D.lowerarm_r) : r.D.hand_r.setFromRotationMatrix(mb).multiply(grip.r.q);
     if (o.tilt) { r.add('head', 0, 0, o.tilt); r.add('neck_01', 0, 0, o.tilt * .35) } face(dt, t, o.say, o.gape); r.done(); curl('r', o.free ? .22 : .95); curl('l', .22); r.root.updateMatrixWorld(true); r.b.middle_01_r.o.getWorldPosition(va); g.worldToLocal(va); tr.position.copy(va).addScaledVector(up, .030).addScaledVector(f, .03); tr.quaternion.setFromUnitVectors(vb.set(0, 0, 1), f) }; sitter(g, r); g.pose(.1, 0, 0, 0, { pitch: 0 }); return g }
+/* somebody's ghost: only his edges glow, and you see through the rest */
+let GHM; export function makeSpirit(c) {
+  if (!GHM) { GHM = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); GHM.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float rm=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),1.7);outgoingLight=vec3(.42,.70,1.)*(.10+.95*rm);diffuseColor.a=.16+.70*rm;\n#include <opaque_fragment>') }; GHM.customProgramCacheKey = () => 'ghost' }
+  const g = makeAvatar(c); g.torch.visible = false; g.traverse(o => { if (o.isMesh) { o.material = GHM; o.castShadow = o.receiveShadow = false; o.renderOrder = 3 } }); return g
+}
 /* Living skin (well, nearly): pores and fine lines close up, a little blood where light turns to shadow, and a lamp that never burns her face to plain white. For hair only the last part. */
 function alive(q, skin) {
   if (q.userData.alive) return; q.userData.alive = 1; // two things can share one material
