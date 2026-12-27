@@ -2,7 +2,7 @@
 // Back comes one line of JSON at a time: what was heard, then what she says and does. Nothing is kept.
 const HOME = [/^https:\/\/q55\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const EARS = '@cf/openai/whisper-large-v3-turbo';
-const MINDS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/meta/llama-3.1-8b-instruct'];
+const MINDS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-4-scout-17b-16e-instruct'];
 const ARABIC = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/meta/llama-3.3-70b-instruct-fp8-fast']; // who writes good Arabic
 const extra = m => /gemma-4/.test(m) ? { chat_template_kwargs: { enable_thinking: false } } : {}; // some models think for so long that nothing is left to say
 const DO = ['none', 'calm', 'angry', 'hint', 'knock', 'lights', 'door', 'near', 'show', 'leave', 'game', 'hunt'];
