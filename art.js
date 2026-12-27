@@ -1,7 +1,7 @@
 // Lost Property: loading, materials, lighting, post effects, characters and the map builder.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BONES, CLIPS } from './anim.js?v=dadd6e66';
+import { BONES, CLIPS } from './anim.js?v=8b3b7e9f';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -454,7 +454,7 @@ let NT = null; function newTool(k) {
 }
 /* what they become when you use them: a line of salt, a ringing bell, a wedge under a door, a burning flare */
 let SALT = null; export function placed(k) {
-  const g = new THREE.Group; if (k === 4) { SALT ??= new THREE.MeshStandardMaterial({ roughness: .95, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasTex(768, 160, (c, w, h) => { c.clearRect(0, 0, w, h); for (let i = 0; i < 15000; i++) { const x = Math.random() * w, e = Math.min(1, Math.min(x, w - x) / 70), v = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5, s = 1 + Math.random() * 2.2; c.fillStyle = `rgba(${225 + Math.random() * 30 | 0},${222 + Math.random() * 28 | 0},${210 + Math.random() * 30 | 0},${.55 + Math.random() * .45})`; c.fillRect(x, h / 2 + v * h * .5 * e + Math.sin(x / 90) * 9, s, s) } }) }); const m = new THREE.Mesh(PLANE, SALT); m.userData.map = 1; m.rotation.x = -Math.PI / 2; m.scale.set(1.9, .4, 1); m.position.y = .012; m.receiveShadow = true; g.add(m); return g }
+  const g = new THREE.Group; if (k === 4) { SALT ??= new THREE.MeshStandardMaterial({ roughness: .95, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasTex(768, 160, (c, w, h) => { c.clearRect(0, 0, w, h); for (let i = 0; i < 15000; i++) { const x = Math.random() * w, e = Math.min(1, Math.min(x, w - x) / 70), v = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5, s = 1 + Math.random() * 2.2; c.fillStyle = `rgba(${225 + Math.random() * 30 | 0},${222 + Math.random() * 28 | 0},${210 + Math.random() * 30 | 0},${.55 + Math.random() * .45})`; c.fillRect(x, h / 2 + v * h * .5 * e + Math.sin(x / 90) * 9, s, s) } }) }); const m = new THREE.Mesh(PLANE, SALT); m.userData.map = 1; m.rotation.x = -Math.PI / 2; m.scale.set(2.7, .42, 1); m.position.y = .012; m.receiveShadow = true; g.add(m); return g }
   if (k === 7) { const s = newTool(7); s.rotation.z = Math.PI / 2; s.position.set(.1, .017, 0); g.add(s); g.fl = [[1.1, 0xff5a3a, .8], [.34, 0xffe0c0, 1], [3.4, 0xff2412, .3]].map(([z, c, o]) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: o, fog: false })); m.position.set(-.12, .06 + z * .05, 0); m.scale.setScalar(z); m.userData.z = z; g.add(m); return m }); return g }
   const o = newTool(k); if (k === 5) o.scale.setScalar(1.15); g.add(o); g.o = o; return g
 }
