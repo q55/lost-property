@@ -1,7 +1,7 @@
 // Lost Property: loading, materials, lighting, post effects, characters and the map builder.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BONES, CLIPS } from './anim.js?v=d06f7ed4';
+import { BONES, CLIPS } from './anim.js?v=b0ed19fb';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -885,7 +885,10 @@ export function build(seed, count, night = 1, need = 3, lobby = null, job = 0) {
   w.radars = []; if (!lobby) for (const h of shuffle([['office', 'store'], ['locker', 'cloak'], ['wait', 'ward'], ['kitchen', 'nursery']]).slice(0, 3)) { const q = spotFor(h, false, 6); if (q) { q.g = tracker(); q.g.position.set(q.x, q.y, q.z); q.g.rotation.y = R() * 6; w.root.add(q.g); w.radars.push(q) } }
   if (!lobby) { const q = spotFor(['office', 'bedroom', 'nursery', 'ward', 'kitchen'], true, 9); if (q) { const g = P('gclock'); g.position.set(q.x, 0, q.z); g.rotation.y = R() * 6; w.root.add(g); w.big = { x: q.x, z: q.z, yaw: g.rotation.y, g } } }
   w.dummies = []; for (let i = 0; i < (lobby || night === 3 ? 0 : clamp(night - 1, 0, 2)); i++) { const c = cells[cells.length - 6 - i * 3]; w.dummies.push([c[0], c[1]]) }
-  w.shut = []; if (!lobby) { const all = shuffle([...w.lockers]), pick = []; for (const gap of [8, 6.5, 5, 3.5]) for (const l of all) if (pick.length < 14 && !pick.includes(l) && pick.every(q => Math.hypot(q.x - l.x, q.z - l.z) > gap) && (l.t < 2 || pick.filter(q => q.t > 1).length < 7)) pick.push(l); w.shut = w.lockers.filter(l => !pick.includes(l)); w.lockers = pick }
+  w.shut = []; if (!lobby) { const all = shuffle([...w.lockers]), pick = []; for (const gap of [8, 6.5, 5, 3.5]) for (const l of all) if (pick.length < 14 && !pick.includes(l) && pick.every(q => Math.hypot(q.x - l.x, q.z - l.z) > gap) && (l.t < 2 || pick.filter(q => q.t > 1).length < 7)) pick.push(l); w.shut = w.lockers.filter(l => !pick.includes(l)); w.lockers = pick;
+    const L = [], up_ = V3(0, 1, 0), fw = V3(0, 0, 1), add = (l, side, y, out, len, roll, flat) => { const s = Math.sin(l.yaw), c = Math.cos(l.yaw), Q = new THREE.Quaternion().setFromAxisAngle(up_, l.yaw + (flat || 0)); if (flat) Q.multiply(new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), -Math.PI / 2)); else Q.multiply(new THREE.Quaternion().setFromAxisAngle(fw, roll)); L.push(new THREE.Matrix4().compose(V3(l.x + c * side + s * out, y, l.z - s * side + c * out), Q, V3(len, 1, 1))) };
+    for (const l of w.shut) { const o = [.29, .47, .52, .4, .24][l.t]; if (HIDES[l.t].low) { const n = l.t === 2 ? 1.75 : 1.4; add(l, 0, .3, o, n, .16); add(l, 0, .34, o + .03, n, -.2); add(l, .1, .12, o + .01, n * .9, .03) } else { const n = l.t === 1 ? 1.75 : l.t ? 1.7 : 1.15, r = l.t ? .62 : .82; add(l, 0, 1.15, o, n, r); add(l, 0, 1.15, o + .032, n, -r); add(l, .02, 1.62, o + .015, n * .72, .07) } if (!l.row) add(l, .25, .018, o + .34, .7, 0, 1.9 + l.x) }
+    if (L.length) { const g = new THREE.BoxGeometry(1, .13, .03), I = new THREE.InstancedMesh(g, M.brd ??= pbr('wood', { color: 0xffe2b0, emissive: 0x4a3216, emissiveIntensity: .1 }), L.length); L.forEach((k, i) => I.setMatrixAt(i, k)); I.userData.own = 1; I.frustumCulled = false; I.castShadow = false; I.receiveShadow = true; w.root.add(I) } }
   { const I = new THREE.Matrix4, L = w.root.children; for (const o of L) if (o.isInstancedMesh) { o.updateMatrix(); if (o.matrix.equals(I)) o.matrixAutoUpdate = false } L.sort((a, b) => (a.isInstancedMesh ? 1 : 0) - (b.isInstancedMesh ? 1 : 0)) } scene.add(w.root); w.base = new Set(w.root.children); R = Math.random; return w;
 }
 const ZONLY = new THREE.MeshBasicMaterial({ colorWrite: false }); let LET, LETM; const PLANE = new THREE.PlaneGeometry(1, 1), BULB = new THREE.SphereGeometry(.028, 12, 8);
