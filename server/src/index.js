@@ -3,7 +3,8 @@
 const HOME = [/^https:\/\/q55\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const EARS = '@cf/openai/whisper-large-v3-turbo';
 const MINDS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/meta/llama-3.1-8b-instruct'];
-const ARABIC = ['@cf/google/gemma-4-26b-a4b-it', '@cf/google/gemma-3-12b-it', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/qwen/qwen3-30b-a3b-fp8', '@cf/openai/gpt-oss-120b', '@cf/meta/llama-3.3-70b-instruct-fp8-fast']; // who writes good Arabic
+const ARABIC = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/meta/llama-3.3-70b-instruct-fp8-fast']; // who writes good Arabic
+const extra = m => /gemma-4/.test(m) ? { chat_template_kwargs: { enable_thinking: false } } : {}; // some models think for so long that nothing is left to say
 const DO = ['none', 'calm', 'angry', 'hint', 'knock', 'lights', 'door', 'near', 'show', 'leave', 'game', 'hunt'];
 
 const ARAB = /[\u0600-\u06ff]/;
@@ -95,7 +96,7 @@ async function think(env, words, s, past, first, dbg) {
   const sec = first ? '' : second(words, past, s), own = /your .*(burn|yours)|something of yours|looking for your things/.test(first || ''), tone = first ? own ? ANY(['begging', 'begging', 'angry', 'whisper']) : ANY(['whisper', 'whisper', 'sweet', 'calm']) : /begging: plead/.test(sec) ? 'begging' : toneOf(words, s, past), messages = [{ role: 'system', content: PERSON.replace('SWEARS', s?.clean ? CLEAN : ar ? 'When the tone is angry, scream or mocking, use a mild Arabic insult like غبي, حمار, تافه or زفت' : SWEAR) + (ar ? EXAMPLES : '') }]; for (const [a, b] of past) messages.push({ role: 'user', content: a }, { role: 'assistant', content: JSON.stringify({ say: b, do: 'none' }) });
   messages.push({ role: 'user', content: `Moment: ${JSON.stringify(scene(s, words, past))}\n${first ? `Nobody spoke. You speak first, out of the dark, to ${cut(s?.player, 20) || 'the player'}, because ${first}. ${own ? 'One or two short sentences, 8 to 24 words: beg for it, or threaten them, or first beg and then threaten, about exactly that,' : 'One short line, 4 to 12 words, about exactly that,'} with a true detail from the moment (the room, their light, what they carry). Do not start with their name. do: none, knock, lights or near.` : `${cut(s?.player, 20) || 'The player'} says to you: "${words}"\nAnswer that honestly first. ${sec} Tone: ${/begging: plead/.test(sec) ? 'begging' : tone}. Two or three connected sentences, 18 to 35 words in all. ${ARAB.test(words) ? 'They spoke Arabic: "say" must be only in Arabic letters, simple natural spoken Arabic as people talk in Saudi Arabia, never English, never a word-for-word translation. You are a woman, so use the feminine for yourself.' : 'They spoke English: "say" must be only in English.'}`}` }); let last;
   const list = dbg ? [dbg] : ar ? ARABIC : MINDS;
-  for (const m of list) try { const r = read(await env.AI.run(m, { messages, max_tokens: ar ? 300 : 130, temperature: ar ? .7 : .9 })); if (r && (!ar || !/[a-zA-Z\u00c0-\u024f\u0400-\u04ff\u4e00-\u9fff]/.test(r.say) || m === list.at(-1))) return { ...r, tone } } catch (e) { last = e; if (/neuron|daily|4006|limit/i.test(String(e?.message))) break } throw last || new Error('silence');
+  for (const m of list) try { const r = read(await env.AI.run(m, { messages, max_tokens: ar ? 300 : 130, temperature: ar ? .7 : .9, ...extra(m) })); if (dbg && !r) throw new Error('empty'); if (r && (!ar || !/[a-zA-Z\u00c0-\u024f\u0400-\u04ff\u4e00-\u9fff]/.test(r.say) || m === list.at(-1))) return { ...r, tone } } catch (e) { last = e; if (/neuron|daily|4006|limit/i.test(String(e?.message))) break } throw last || new Error('silence');
 }
 export default {
   async fetch(q, env) {
