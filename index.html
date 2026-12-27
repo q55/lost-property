@@ -212,7 +212,7 @@ kbd{display:inline-block;min-width:1.5em;padding:.12em .42em .1em;margin:0 .45em
 
 
 #spec{left:0;right:0;bottom:8%;text-align:center;font-size:19px}
-#rep{right:28px;top:28px;background:var(--grain),linear-gradient(170deg,#e2d6b2,#cbbb90);color:var(--pen);text-shadow:none;font-family:var(--type);transform:rotate(.8deg);box-shadow:0 14px 40px #000a;padding:20px 28px 16px;font-size:19px;min-width:340px}#rep strong{font-weight:400;color:var(--red)!important}#rep p{margin:5px 0}#rep p:first-child{font-size:24px;margin-bottom:12px}
+#rep{right:28px;top:28px;background:var(--grain),linear-gradient(170deg,#e2d6b2,#cbbb90);color:var(--pen);text-shadow:none;font-family:var(--type);transform:rotate(.8deg);box-shadow:0 14px 40px #000a;padding:20px 28px 16px;font-size:19px;min-width:340px}table.bd{border-collapse:collapse;width:100%;font:400 19px/1.2 var(--type);margin:4px 0 10px;white-space:nowrap}.bd th{font-weight:400;text-align:left;color:#6d5533;font-size:16px;padding:0 14px 6px 0}.bd td{padding:6px 14px 6px 0;border-top:1px solid #7a1f1940;color:#2a1c10}.bd td:first-child::before{content:'';display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:9px;background:var(--c);box-shadow:0 0 0 1px #0006}.bd :is(td,th):nth-child(n+3){text-align:right}.bd :is(td,th):last-child{padding-right:0}.bd td:nth-child(2){font-size:17px}.ltag.wide{width:min(790px,92vw)}.ltag.wide .stamp{bottom:auto;top:18px}.ltag.wide{padding-bottom:30px}#shop .pk.eq_ .bg{filter:drop-shadow(0 0 3px #8ff0a4) drop-shadow(0 0 10px #5fe07fcc)}#shop .pk.own_:not(.eq_) .bg{filter:brightness(.72)}#shop .pk.own_:not(.eq_) em{color:#cfc4a4}#rep strong{font-weight:400;color:var(--red)!important}#rep p{margin:5px 0}#rep p:first-child{font-size:24px;margin-bottom:12px}
 #letter{z-index:2;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-.6deg);width:min(560px,86vw);background:var(--grain),linear-gradient(170deg,#ece2c4,#d3c49b);color:#2a2118;text-shadow:none;font-family:var(--type);padding:34px 40px 26px;font-size:20px;line-height:1.5;box-shadow:0 20px 70px #000c}#letter strong{display:block;font-size:17px;color:#7c1f1a;margin-bottom:14px}#letter small{display:block;margin-top:22px;font-size:15px;color:#6b5d47}
 #lb{display:block;margin-top:18px;padding-top:14px;border-top:2px dotted #24190f80;color:#1d2b52}
 #hud:has(#air:not([hidden])) :is(#dot,#msg,#cue,#stab,#bag p,#act,#gm,#spec,#hid:not(.bad)){visibility:hidden}#gM>#air:not([hidden]){position:fixed;left:50%;top:54%;transform:translate(-50%,-50%)!important}#air{display:grid;justify-items:center;gap:12px;font-family:var(--ti);pointer-events:none}#air[hidden]{display:none}#air p{order:3;margin:0;font-size:25px;color:#f6ead0;text-shadow:0 0 12px #000,0 2px 4px #000}#air svg{width:min(230px,34vh);height:min(230px,34vh);overflow:visible;filter:drop-shadow(0 4px 16px #000)}#air .d{fill:#060807b8}#air .r{fill:none;stroke:#efe2c0;stroke-width:2.4}#br1{fill:#fff;stroke:#fff;stroke-width:2;filter:drop-shadow(0 0 6px #ffe9b0)}#brn path{fill:#ff2a1e;filter:drop-shadow(0 0 5px #ff2a1e)}#air rect{fill:#efe2c0;stroke:#6f6450;stroke-width:2}#air text{font:500 24px/1 var(--ti);letter-spacing:.12em;text-anchor:middle;fill:#1c1409}#brp{display:flex;gap:9px}#brp i{width:15px;height:15px;border-radius:50%;border:2px solid #efe2c0;background:#0009}#brp i.y{background:#efe2c0;box-shadow:0 0 10px #ffe9b0}#air.ok svg{animation:wzo .26s ease-out}#air.ok .r{stroke:#fff;stroke-width:6}#air.bad .r,#air.found .r{stroke:#ff3a28;stroke-width:6}#air.bad .d,#air.found .d{fill:#4a0a06b0}#air.bad p,#air.found p,#air.near p{color:#ff8064}#air.bad svg{animation:airs .3s linear}@keyframes airs{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}#air.done p{color:#a9e0b0}#air.done svg,#air.found svg{opacity:.35}#air.done #brn,#air.found #brn{display:none}
@@ -276,7 +276,7 @@ kbd{display:inline-block;min-width:1.5em;padding:.12em .42em .1em;margin:0 .45em
 <section id="end" class="scr" hidden>
   <div id="ebg" aria-hidden="true"><img id="eimg" alt=""></div>
   <h2 id="eh" class="sign"></h2><p id="eq"></p>
-  <div class="ltag" id="endp"><i></i><b>Lost property</b><dl id="est"></dl><p id="ep"></p><div class="stamp" id="es">Unclaimed</div></div>
+  <div class="ltag" id="endp"><i></i><b>Lost property</b><dl id="est"></dl><div id="ebd"></div><p id="ep"></p><div class="stamp" id="es">Unclaimed</div></div>
   <div class="row"><button id="retry">Try again</button><button id="fresh" hidden>Start over</button><button id="home">Main menu</button></div><p id="ew" hidden>Waiting for the host to try again.</p>
 </section>
 
@@ -290,6 +290,6 @@ kbd{display:inline-block;min-width:1.5em;padding:.12em .42em .1em;margin:0 .45em
 </script>
 <script>navigator.serviceWorker?.register("./sw.js").catch(() => {})</script>
 <script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
-<script type="module" src="./main.js?v=988cac01"></script>
+<script type="module" src="./main.js?v=d06f7ed4"></script>
 </body>
 </html>
