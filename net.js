@@ -45,8 +45,8 @@ export async function join(code, host) {
     peer.on('call', c => { const id = c.metadata?.from && c.peer === hostId && all.has(c.metadata.from) ? c.metadata.from : c.peer; c.on('stream', s => { if (id !== c.peer && heardOf.has(id)) return; heardOf.set(id, c); room.onvoice?.(id, s) }); c.on('close', () => { if (heardOf.get(id) === c) { heardOf.delete(id); room.onvoice?.(id, null) } }); c.answer() });
     const back = setInterval(() => { if (gone || peer.destroyed) return clearInterval(back); if (peer.disconnected) try { peer.reconnect() } catch {} }, 4000); // stay findable for friends who come later
   }
-  const wire = c => { const via = { heard: Date.now() }; conns.set(c.peer, c); if (far.has(c.peer)) far.delete(c.peer); const end = () => { if (conns.get(c.peer) === c) lost(c.peer) };
-    const watch = setInterval(() => { if (gone || conns.get(c.peer) !== c) clearInterval(watch); else if (Date.now() - via.heard > 20000) { clearInterval(watch); try { c.close() } catch {} end() } }, 1000); // a crashed computer never says goodbye
+  const wire = c => { const via = { heard: Date.now(), born: Date.now() }; conns.set(c.peer, c); if (far.has(c.peer)) far.delete(c.peer); const end = () => { if (conns.get(c.peer) === c) lost(c.peer) };
+    const watch = setInterval(() => { if (gone || conns.get(c.peer) !== c) clearInterval(watch); else if (Date.now() - via.heard > (Date.now() - via.born < 90000 ? 40000 : 20000)) { clearInterval(watch); try { c.close() } catch {} end() } }, 1000); // a crashed computer never says goodbye
     c.on('close', end); c.on('error', () => {}); c.on('iceStateChanged', s => { if (s === 'failed' || s === 'closed') end() }); c.on('data', d => take(c.peer, d, via)) };
   const farWatch = () => { const h = new Map; const t = setInterval(() => { if (gone) return clearInterval(t); for (const [id, v] of h) if (Date.now() - v.heard > 20000) { h.delete(id); if (far.has(id)) lost(id) } }, 1000); return id => { if (!h.has(id)) h.set(id, { heard: Date.now() }); return h.get(id) } };
   if (host) {
