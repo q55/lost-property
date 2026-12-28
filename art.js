@@ -1,7 +1,7 @@
 // Lost Property: loading, materials, lighting, post effects, characters and the map builder.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BONES, CLIPS } from './anim.js?v=c44368de';
+import { BONES, CLIPS } from './anim.js?v=43c9de92';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -915,7 +915,9 @@ function layout(w, lobby) {
 }
 export function plan(seed) { R = seeded(seed); const w = { H: grid(), V: grid(), id: grid(), doors: [] }; layout(w, null); R = Math.random; return w }
 /* the next night is built while everybody is still in the hall, and shown to the graphics card once, so nothing has to be made when the lift opens */
-let PRE = null, HALLW = null; const preKey = (...q) => q.join(); const drop = root => root.traverse(o => { if (o.userData.own) o.geometry.dispose(); if (o.userData.map) { o.material.map.dispose(); o.material.dispose() } if (o.isInstancedMesh) o.dispose() });
+let PRE = null, HALLW = null; const preKey = (...q) => q.join(); const drop = root => root.traverse(o => { if (o.userData.own) o.geometry.dispose(); if (o.userData.map) { o.material.map.dispose(); o.material.dispose() } if (o.isInstancedMesh) o.dispose(); if (o.isMesh || o.isSprite) { const g = o.geometry, m = o.material; if (g && !o.isSprite && once_(g, root)) g.dispose(); for (const q of Array.isArray(m) ? m : [m]) if (q && once_(q, root)) { for (const k of ['map', 'emissiveMap']) if (q[k]?.isCanvasTexture && once_(q[k], root)) q[k].dispose(); q.dispose() } } });
+/* what was made for one night only goes away with it. Everything that has been seen in two nights is shared and stays. */
+let nightN = 0; const once_ = (q, root) => q.userData?.nw === root.userData.nw && !q.userData.sh, markAll = root => { const n = root.userData.nw = ++nightN, f = q => { if (!q) return; q.userData ??= {}; if (q.userData.nw === undefined) q.userData.nw = n; else if (q.userData.nw !== n) q.userData.sh = 1 }; root.traverse(o => { if (!o.isMesh && !o.isSprite) return; if (!o.isSprite) f(o.geometry); for (const m of Array.isArray(o.material) ? o.material : [o.material]) { f(m); if (m?.map?.isCanvasTexture) f(m.map); if (m?.emissiveMap?.isCanvasTexture) f(m.emissiveMap) } }) };
 export function prebuild(seed, count, night, need, job) { const k = preKey(seed, count, night, need, job); if (PRE?.k === k) return PRE.w; if (PRE) drop(PRE.w.root); PRE = null; const now = W; W = null; try { build(seed, count, night, need, null, job); scene.remove(W.root); PRE = { k, w: W } } finally { W = now } return PRE.w }
 export function prehall() { if (HALLW || W?.lobby) return HALLW || W; const now = W; W = null; try { build(1, 0, 1, 0, { title: '', lines: '' }); scene.remove(W.root); HALLW = W } finally { W = now } return HALLW }
 /* the driver builds the programs beside the page; asking for one too early makes the whole page wait for it */
@@ -1059,7 +1061,7 @@ export function build(seed, count, night = 1, need = 3, lobby = null, job = 0) {
   w.shut = []; if (!lobby) { const all = shuffle([...w.lockers]), pick = []; for (const gap of [8, 6.5, 5, 3.5]) for (const l of all) if (pick.length < 14 && !pick.includes(l) && pick.every(q => Math.hypot(q.x - l.x, q.z - l.z) > gap) && (l.t < 2 || pick.filter(q => q.t > 1).length < 7)) pick.push(l); w.shut = w.lockers.filter(l => !pick.includes(l)); w.lockers = pick;
     if (w.shut.length) wreck(w) }
   if (!lobby) trimmings(w, kind, spots, free, solid, inst);
-  { const I = new THREE.Matrix4, L = w.root.children; for (const o of L) if (o.isInstancedMesh) { o.updateMatrix(); if (o.matrix.equals(I)) o.matrixAutoUpdate = false } L.sort((a, b) => (a.isInstancedMesh ? 1 : 0) - (b.isInstancedMesh ? 1 : 0)) } scene.add(w.root); w.base = new Set(w.root.children); R = Math.random; return w;
+  { const I = new THREE.Matrix4, L = w.root.children; for (const o of L) if (o.isInstancedMesh) { o.updateMatrix(); if (o.matrix.equals(I)) o.matrixAutoUpdate = false } L.sort((a, b) => (a.isInstancedMesh ? 1 : 0) - (b.isInstancedMesh ? 1 : 0)) } markAll(w.root); scene.add(w.root); w.base = new Set(w.root.children); R = Math.random; return w;
 }
 const ZONLY = new THREE.MeshBasicMaterial({ colorWrite: false }); let LET, LETM; const PLANE = new THREE.PlaneGeometry(1, 1), BULB = new THREE.SphereGeometry(.028, 12, 8);
 size(); addEventListener('resize', size);
