@@ -1,8 +1,8 @@
 // Lost Property: loading, materials, lighting, post effects, characters and the map builder.
-import { GRIPS, bonesOf, skin, place } from './grip.js?v=6ac4ad33';
+import { GRIPS, bonesOf, skin, place } from './grip.js?v=f3febe5d';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BONES, CLIPS } from './anim.js?v=6ac4ad33';
+import { BONES, CLIPS } from './anim.js?v=f3febe5d';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -629,10 +629,10 @@ let SALT = null; export function placed(k, l = 0) {
 }
 /* the same small thing in your left hand; grip.js knows how it is held */
 const inHand = g => { g.traverse(q => { if (!q.isMesh) return; q.castShadow = false; q.frustumCulled = false; q.material = softOf(q.material) }); return g };
-/* the notebook in your hand in the hall: tonight's job in big letters. One page for everybody, drawn again when the night changes */
+/* the notebook in your hand in the hall: closed, with a label for tonight on the cover. It opens at the spine. One cover for everybody, drawn again when the night changes */
 let NBK; export function noteBook(own = true) {
-  NBK ??= { t: canvasTex(768, 1040, g => { g.fillStyle = '#e9dfc4'; g.fillRect(0, 0, 768, 1040) }), c: new THREE.BoxGeometry(.176, .008, .244), p: new THREE.BoxGeometry(.164, .01, .226), f: new THREE.PlaneGeometry(.164, .222).rotateX(-Math.PI / 2), r: new THREE.TorusGeometry(.0085, .0014, 8, 20).rotateY(Math.PI / 2), mc: new THREE.MeshStandardMaterial({ color: 0x3a2015, roughness: .6 }), mp: new THREE.MeshStandardMaterial({ color: 0xcfc29c, roughness: .9 }), mr: new THREE.MeshStandardMaterial({ color: 0x9a9384, roughness: .35, metalness: .85 }) }; NBK.mf ??= new THREE.MeshStandardMaterial({ map: NBK.t, color: 0xc4a06c, roughness: .95, emissive: 0xffffff, emissiveMap: NBK.t, emissiveIntensity: .34 });
-  const g = new THREE.Group, add = (q, m, x, y, z) => { const o = new THREE.Mesh(q, m); o.position.set(x, y, z); o.castShadow = !own; o.receiveShadow = true; g.add(o); return o }; add(NBK.c, NBK.mc, 0, .004, 0); add(NBK.p, NBK.mp, 0, .013, .003); add(NBK.f, NBK.mf, 0, .0186, .003).userData.map = 1; for (let i = 0; i < 9; i++) add(NBK.r, NBK.mr, -.066 + i * .0165, .011, -.119); return own ? inHand(g) : g }
+  NBK ??= { t: canvasTex(768, 1064, g => { g.fillStyle = '#4a1712'; g.fillRect(0, 0, 768, 1064) }), pg: canvasTex(384, 532, g => { g.fillStyle = '#e9dfc4'; g.fillRect(0, 0, 384, 532); g.strokeStyle = '#4f77a840'; g.lineWidth = 2; for (let y = 60; y < 520; y += 34) { g.beginPath(); g.moveTo(24, y); g.lineTo(360, y); g.stroke() } }), b: new THREE.BoxGeometry(.176, .004, .244), p: new THREE.BoxGeometry(.168, .017, .234).translate(-.002, 0, 0), f: new THREE.PlaneGeometry(.176, .244).rotateX(-Math.PI / 2), s: new THREE.CylinderGeometry(.0125, .0125, .244, 14, 1, false).rotateX(Math.PI / 2).scale(.5, 1, 1), r: new THREE.BoxGeometry(.009, .0012, .05), mc: new THREE.MeshStandardMaterial({ color: 0x54201a, roughness: .55 }), mp: new THREE.MeshStandardMaterial({ color: 0xcbbd96, roughness: .95 }), mr: new THREE.MeshStandardMaterial({ color: 0xb08a3e, roughness: .5, metalness: .2, side: 2 }) }; NBK.mf ??= new THREE.MeshStandardMaterial({ map: NBK.t, color: 0xd8c0a8, roughness: .5, emissive: 0xffffff, emissiveMap: NBK.t, emissiveIntensity: .22 }); NBK.mi ??= new THREE.MeshStandardMaterial({ map: NBK.pg, color: 0xc4a06c, roughness: .95 });
+  const g = new THREE.Group, c = new THREE.Group, add = (q, m, x, y, z, to = g) => { const o = new THREE.Mesh(q, m); o.position.set(x, y, z); o.castShadow = !own; o.receiveShadow = true; to.add(o); return o }; add(NBK.b, NBK.mc, 0, .002, 0); add(NBK.p, NBK.mp, 0, .0125, 0); add(NBK.f, NBK.mi, 0, .0212, 0).scale.set(.94, 1, .95); add(NBK.s, NBK.mc, -.088, .0125, 0); c.position.set(-.088, .0235, 0); add(NBK.b, NBK.mc, .088, 0, 0, c); add(NBK.f, NBK.mf, .088, .0023, 0, c).userData.map = 1; g.add(c); if (own) inHand(g); g.cover = c; return g }
 export const notePage = f => { noteBook(); const c = NBK.t.image; f(c.getContext('2d'), c.width, c.height); NBK.t.needsUpdate = true };
 export const heldTool = (k, l = 0) => inHand(k === 8 ? tracker() : newTool(k, l));
 export function toolMesh(k, l = 0) {
