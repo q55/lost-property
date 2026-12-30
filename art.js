@@ -1,8 +1,8 @@
 // Lost Property: loading, materials, lighting, post effects, characters and the map builder.
-import { GRIPS, bonesOf, skin, place } from './grip.js?v=9c989fe4';
+import { GRIPS, bonesOf, skin, place } from './grip.js?v=7425b545';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BONES, CLIPS } from './anim.js?v=9c989fe4';
+import { BONES, CLIPS } from './anim.js?v=7425b545';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
