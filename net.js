@@ -19,7 +19,7 @@ function relay(url, hear, onmsg) {
     w.onclose = () => { up = false; clearInterval(ping); if (!dead && tries++ < 20) setTimeout(go, 1500 + tries * 500) }; w.onerror = () => {} }; go(); return o;
 }
 /* The host's picture of the game hardly changes from one message to the next. A friend who says that he understands it (z: the
-   last picture he has) gets only what is different: pairs of how many steps to go on in the old picture, and by how many
+   last picture he has) gets only what is different (and asks for a whole one with z: -1 should he ever miss the old one): pairs of how many steps to go on in the old picture, and by how many
    hundredths that number moved, or [the new value]. Everybody else gets the whole picture, as always. */
 const obj = v => v !== null && typeof v === 'object', same = (a, b) => { if (!obj(a) || !obj(b) || Array.isArray(a) !== Array.isArray(b)) return false; const x = Object.keys(a), y = Object.keys(b); return x.length === y.length && x.every((k, i) => k === y[i]) };
 const count = v => { let n = 1; if (obj(v)) for (const k in v) n += count(v[k]); return n }, moved = (a, d) => Math.round((a + d / 100) * 100) / 100;
@@ -74,9 +74,9 @@ export async function join(code, host) {
   const wait = new Map, fails = new Map; const callAll = () => { if (!mic || gone || !peer || peer.destroyed || peer.disconnected) return; for (const id of all.keys()) if (id !== me && !id.startsWith('g-') && !calls.has(id) && !(wait.get(id) > Date.now())) { wait.set(id, Date.now() + 8000); let c; try { c = peer.call(id, mic) } catch {} if (!c) continue; c.born = Date.now(); calls.set(id, c); const end = () => { if (calls.get(id) === c) calls.delete(id) }; c.on('close', end); c.on('error', end); const up = () => /connected|completed/.test(c.peerConnection?.iceConnectionState || ''); setTimeout(() => { if (calls.get(id) === c && !up()) { end(); fails.set(id, (fails.get(id) || 0) + 1); wait.set(id, Date.now() + Math.min(45000, fails.get(id) * 6000 - 6000)); try { c.close() } catch {} } else if (up()) fails.delete(id) }, 9000); c.on('iceStateChanged', s => { if (s === 'failed') { end(); try { c.close() } catch {} } }) } };
   const take = (id, d, via) => { // one message from the other side
     if (!d || !(d.n > (via.last || 0))) return;
-    if (!host && Array.isArray(d.d)) { const b = base.get(d.b); if (!b) return; try { d = { n: d.n, z: 1, m: whole(b, d.d) } } catch { return } }
+    if (!host && Array.isArray(d.d)) { const b = base.get(d.b); if (!b) { have = -1; return } try { d = { n: d.n, z: 1, m: whole(b, d.d) } } catch { have = -1; return } }
     if (!good(d.m)) return; if (!host && d.z) { for (const k of base.keys()) if (k < d.n - 64) base.delete(k); base.set(d.n, d.m); have = d.n; d = { n: d.n, m: JSON.parse(JSON.stringify(d.m)) } } // the game may change what it gets, the kept one must stay as it was
-    if (host && typeof d.z === 'number' && (all.has(id) || all.size < 6)) { const l = acks.get(id) || []; if (l.at(-1) !== d.z) acks.set(id, [...l, d.z].slice(-64)) } via.last = d.n; via.heard = Date.now();
+    if (host && typeof d.z === 'number' && (all.has(id) || all.size < 6)) { const l = acks.get(id) || []; if (d.z < 0) acks.delete(id); else if (l.at(-1) !== d.z) acks.set(id, [...l, d.z].slice(-64)) } via.last = d.n; via.heard = Date.now();
     if (host) { if (!all.has(id) && all.size > 5) return; put(id, d.m) } else { for (const [k, v] of Object.entries(d.m).slice(0, 7)) if (k !== me && good(v)) put(k, v); for (const k of [...all.keys()]) if (k !== me && !(k in d.m)) { all.delete(k); hush(k); forget(k) } } callAll() };
   if (peer) {
     peer.on('error', () => {}); // trouble with one player is never a reason to drop the others
