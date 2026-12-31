@@ -1446,6 +1446,7 @@ function titleTick(dt, t) {
   ttl.d ??= Array.from({ length: 90 }, () => [rnd(), rnd(), .3 + rnd() ** 3 * 2.2, rnd() * 6, .4 + rnd()]); g.clearRect(0, 0, w, h); for (const p of ttl.d) { if (!still) { p[0] += (Math.sin(t * .13 + p[3]) * .006 + .004) * dt * p[4]; p[1] += (Math.cos(t * .17 + p[3] * 2) * .007 - .003) * dt * p[4] } p[0] = (p[0] + 1) % 1; p[1] = (p[1] + 1) % 1; const lamp = Math.max(0, 1 - Math.hypot((p[0] - .86) * 1.9, p[1] - .62) * 2.1), a = (.10 + .5 * lamp + .1 * Math.max(0, 1 - Math.abs(p[0] - .43) * 5)) * (.6 + .4 * Math.sin(t * p[4] + p[3])); g.fillStyle = lamp > .1 ? `rgba(255,196,130,${a})` : `rgba(205,235,228,${a})`; const r = p[2] * h / 900; g.beginPath(); g.arc(p[0] * w, p[1] * h, r, 0, 7); g.fill() }
 }
 let frameN = 0, nest = null;
+A3.bodiesAre(() => [mon, man, ...dolls, ...[...avs.values()].flatMap(v => v.gst ? [v.g, v.gst.g] : [v.g])]);
 function draw(dt, t) { if (G) { pracDraw(dt); sipHud(dt) } else if (!$('mrk').hidden || !$('prc').hidden) { $('mrk').hidden = $('prc').hidden = true; $('hud').classList.remove('prac') }
   if (selfAv && (!G || mode === 'title')) { A3.bin(selfAv.g); selfAv = null } if (nest && (!G || mode === 'title')) { nest.visible = false; nest = null }
   frameN++; lampDt = dt; const w = W(); shake = Math.max(0, shake - dt * .8); let fear = 0; const vu = vol.uniforms;
