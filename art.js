@@ -131,8 +131,10 @@ export function render(t) { if (++drawN % 90 === 0) sortN++; placeAll(scene, fal
 export async function warm(roots) { const seenT = new Set; for (const r of roots) r.traverse(o => { for (const m of [o.material].flat()) if (m) for (const k in m) { const t = m[k]; if (t?.isTexture && t.image && !t.isRenderTargetTexture) seenT.add(t) } }); let n = 0; for (const t of seenT) { try { renderer.initTexture(t) } catch {} if (++n % 4 === 0) await new Promise(r => setTimeout(r, 8)) } return n }
 /* ---------- loading ---------- */
 const mgr = new THREE.LoadingManager, TL = new THREE.TextureLoader(mgr), GL = new GLTFLoader(mgr).register(p => { p.textureLoader = new THREE.TextureLoader(mgr); return { name: 'plain_images' } }); let onLoad = () => {}; mgr.onProgress = (u, a, b) => onLoad(a, b);
-const file = p => new URL(p, import.meta.url).href + (globalThis.LPV?.[p] ? "?" + globalThis.LPV[p] : ''); const hdTex = n => { const t = TL.load(file('hd/' + n)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t };
-const tx = (n, srgb) => { const t = TL.load(file('tex/' + n + '.jpg')); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t };
+const file = p => new URL(p, import.meta.url).href + (globalThis.LPV?.[p] ? "?" + globalThis.LPV[p] : ''); /* steel, cloth and wood are used for many things in many colours. Each picture is loaded once and lies on the graphics card once, however many materials ask for it */
+const ONCE = new Map, pic_ = p => { let b = ONCE.get(p); if (!b) { ONCE.set(p, b = { l: [] }); const t = TL.load(file(p), () => { b.ok = 1; for (const q of b.l) q.version++; b.l.length = 0 }); b.s = t.source; return t } const t = new THREE.Texture; t.source = b.s; b.ok ? t.version = 1 : b.l.push(t); return t };
+const hdTex = n => { const t = pic_('hd/' + n); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t };
+const tx = (n, srgb) => { const t = pic_('tex/' + n + '.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t };
 const macro = tx('macro');
 /* breaks up repetition: large stains, grime near the floor, damp and puddles, all from world position */
 /* direct light on real dirty walls hardly shines: weaken the mirror part of every lamp and never let it burn out */
